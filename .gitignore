@@ -3,7 +3,7 @@ Reference/
 Archive/
 
 # Datasets and generated artifacts
-data/
+/data/
 results/**/checkpoints/
 *.pth
 *.pt
