@@ -1,0 +1,50 @@
+# Base configuration. Experiments override fields via `--set a.b=value` or a small YAML passed with --config.
+# Paths are relative to the Final/ directory.
+name: base
+seed: 0
+objects: [1, 4, 18, 20, 21, 27]   # 2 x continuous, 2 x discrete, 2 x no symmetry (notes/01_data_preparation.md)
+
+data:
+  root: data/tless
+  train_cache: data/cache/train_pbr
+  test_cache: data/cache/test_primesense
+  sim_val_cache: data/cache/val_pbr       # held-out synthetic scenes 45-49 (train cache uses scenes 0-44)
+  fewshot_cache: data/cache/train_primesense
+  fewshot_k: null          # int -> train on K real frames per object (RQ2) instead of train_cache
+  fewshot_seed: 0
+  noise:                   # RQ3: modes subset of [lowres, gaussian, holes, flying] or "combined"
+    modes: []
+    p_apply: 0.8
+
+loss:
+  rot: pm_sym              # RQ1: quat_mse | geodesic | pm | pm_sym
+  w_rot: 1.0
+  w_xy: 10.0
+  w_z: 1.0
+  w_conf: 0.1
+
+model:
+  pretrained: true
+  hidden: 512
+  dropout: 0.1
+
+train:
+  iters: 20000
+  batch_size: 128
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  warmup: 500
+  workers: 8
+  amp: true                # bf16 autocast
+  init_from: null          # checkpoint path (RQ2 fine-tuning)
+  regime: full             # full | partial | frozen | l2sp
+  l2sp_weight: 1.0e-3
+  log_every: 100
+  loss_points: 500
+  loss_sym_steps: 36
+
+eval:
+  batch_size: 64
+  metric_points: 1000      # sampled points for ADD/ADD-S
+  metric_sym_steps: 360    # discretisation of continuous symmetries for MSSD/MSPD/re (1 degree)
+  save_features: false

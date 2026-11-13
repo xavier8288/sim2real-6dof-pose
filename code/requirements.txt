@@ -13,3 +13,4 @@ trimesh>=4.4
 pyyaml>=6.0
 imageio>=2.35
 tqdm>=4.66
+pytest>=8.0
