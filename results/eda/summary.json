@@ -1,0 +1,90 @@
+{
+  "structure": {
+    "test_primesense": {
+      "scenes": 20,
+      "frames": 1000,
+      "instances": 6900,
+      "missing_dirs": []
+    },
+    "train_primesense": {
+      "scenes": 30,
+      "frames": 37584,
+      "instances": 37584,
+      "missing_dirs": []
+    },
+    "train_pbr": {
+      "scenes": 50,
+      "frames": 50000,
+      "instances": 996800,
+      "missing_dirs": []
+    }
+  },
+  "splits": [
+    "test_primesense",
+    "train_primesense",
+    "train_pbr"
+  ],
+  "symmetry_class_counts": {
+    "discrete": 16,
+    "continuous": 11,
+    "none": 3
+  },
+  "depth_artifacts": {
+    "test_primesense": {
+      "hole_ratio": {
+        "mean": 0.08065717931823645,
+        "median": 0.010289710289710263
+      },
+      "outlier_boundary": {
+        "mean": 0.07779138441761571,
+        "median": 0.024443528301145975
+      },
+      "outlier_interior": {
+        "mean": 0.018671208741460357,
+        "median": 0.0
+      }
+    },
+    "train_primesense": {
+      "hole_ratio": {
+        "mean": 0.04454643432808942,
+        "median": 0.02394610696257843
+      },
+      "outlier_boundary": {
+        "mean": 0.11289231280272564,
+        "median": 0.11108453951562848
+      },
+      "outlier_interior": {
+        "mean": 0.0073690708859135805,
+        "median": 0.0013044529034905434
+      }
+    },
+    "train_pbr": {
+      "hole_ratio": {
+        "mean": 0.0,
+        "median": 0.0
+      },
+      "outlier_boundary": {
+        "mean": 0.012029314338622329,
+        "median": 0.0
+      },
+      "outlier_interior": {
+        "mean": 5.457679529712706e-07,
+        "median": 0.0
+      }
+    }
+  },
+  "visibility": {
+    "test_primesense": {
+      "mean": 0.7951314090981582,
+      "frac_below_0.5": 0.1508695652173913
+    },
+    "train_primesense": {
+      "mean": 0.9742146616902714,
+      "frac_below_0.5": 0.0
+    },
+    "train_pbr": {
+      "mean": 0.49845074610203255,
+      "frac_below_0.5": 0.48864767255216696
+    }
+  }
+}
