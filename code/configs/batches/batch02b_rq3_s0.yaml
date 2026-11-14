@@ -1,0 +1,9 @@
+# Batch 02b (2026-11-14): RQ3 depth-artifact injection, seed 0, pm_sym (agreed best RQ1 loss).
+# The clean variant reuses rq1 pm_sym runs. Seeds 1-2 follow in batch 03.
+# Estimated ~5 x 37 min; on-the-fly noise overhead is measured by the first run.
+jobs:
+  - {name: rq3_lowres_s0,   set: [seed=0, loss.rot=pm_sym, "data.noise.modes=[lowres]"]}
+  - {name: rq3_gaussian_s0, set: [seed=0, loss.rot=pm_sym, "data.noise.modes=[gaussian]"]}
+  - {name: rq3_holes_s0,    set: [seed=0, loss.rot=pm_sym, "data.noise.modes=[holes]"]}
+  - {name: rq3_flying_s0,   set: [seed=0, loss.rot=pm_sym, "data.noise.modes=[flying]"]}
+  - {name: rq3_combined_s0, set: [seed=0, loss.rot=pm_sym, data.noise.modes=combined]}

@@ -1,0 +1,9 @@
+# Batch 02a (2026-11-14): one-off 30-object pm_sym baseline (scale reference for the 6-object study).
+# Iterations scale with the number of objects (20k per 6 objects -> 100k for 30), as in the cost model.
+# Caches were built in batch 01 (data/cache_all30/*). Estimated ~3.1 h (171 min train + ~10 min eval).
+jobs:
+  - name: all30_pm_sym_s0
+    set: [seed=0, loss.rot=pm_sym, train.iters=100000,
+          "objects=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30]",
+          data.train_cache=data/cache_all30/train_pbr, data.test_cache=data/cache_all30/test_primesense,
+          data.sim_val_cache=data/cache_all30/val_pbr]

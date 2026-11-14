@@ -4,6 +4,50 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Days 4–5: Subset confirmed, compute baseline, RQ1 batch, 30-object baseline (2026-11-13 → 11-14)
+
+**Status:** In progress. RQ1 training is complete; RQ1 statistical analysis is pending; batch 02a is running.
+**Details:** batch logs in `results/batches/<batch>/batch_log.jsonl` · cost model in `results/compute/`
+
+### Done
+- **Object subset confirmed (2026-11-13):** objects 1, 4, 5, 18, 20, 21. Object 5 replaced 27, so there are two objects for each symmetry class: continuous (1, 4), discrete 2-fold (5, 20) and none (18, 21). The earlier runs that included object 27 are archived in `results/runs/_archive_subset_with_obj27/`.
+- **Timed baseline** (`baseline_pm_sym_s0`, new subset): the full pipeline took 53.4 min.
+  - Cache build 16.6 min, training 34.4 min (9.73 it/s, 81% mean GPU utilisation, 54.6 W), evaluation 2.4 min.
+  - Real AR 0.362, held-out synthetic AR 0.686.
+- **Compute-cost model** (`analysis/compute_cost_model.py`): projects the full experiment grid at 4.0 / 20.7 / 34.2 / 50.7 / 99.4 h for 1 / 6 / 10 / 15 / 30 objects. Decision: keep 6 objects for the grid, plus a one-off 30-object baseline as a scale reference.
+- **Batch runner** (`scripts/run_batch.py`): checks each job against a deadline before starting it, can resume, and stops cleanly when a STOP file appears.
+- **Batch 01** (2026-11-13 22:03 → 11-14 05:13): 11 RQ1 runs plus the 30-object caches. All jobs exited with code 0.
+  - RQ1 runs: 35.8–37.6 min each.
+  - 30-object caches: 623,640 training, 10,500 synthetic-validation and 6,666 test crops; 58 GB. The training cache took 27 min against an estimated 60, because frames shared by several objects are decoded once.
+
+### RQ1 results (real and held-out synthetic AR, 3 seeds each; raw means, before significance testing)
+| Rotation loss | Real AR (s0 / s1 / s2) | Real mean | Synthetic mean | Sim − real gap |
+|---|---|---|---|---|
+| quat_mse | 0.171 / 0.175 / 0.162 | 0.169 | 0.385 | 0.215 |
+| geodesic | 0.208 / 0.205 / 0.210 | 0.207 | 0.513 | 0.306 |
+| pm | 0.261 / 0.288 / 0.255 | 0.268 | 0.568 | 0.300 |
+| pm_sym | 0.362 / 0.402 / 0.410 | 0.391 | 0.691 | 0.300 |
+
+- The losses rank the same way (pm_sym > pm > geodesic > quat_mse) on every seed, in both domains. The spread across seeds (about ±0.02) is far smaller than the gaps between losses.
+- The absolute sim-to-real gap is about 0.30 AR for most losses. quat_mse's smaller gap comes from its low synthetic score, so it shouldn't be read as better transfer.
+
+### Decisions (2026-11-14)
+- RQ3 uses **pm_sym** (best RQ1 loss). The clean variant reuses the RQ1 pm_sym runs.
+- Batch 02 is split into two sections of about 3 h each: **02a**, the 30-object baseline; **02b**, the five RQ3 noise variants at seed 0. Seeds 1–2 of RQ3 follow in batch 03.
+
+### Batch progress
+| Batch | Jobs | Started | Deadline | Status |
+|---|---|---|---|---|
+| 01 `batch01_rq1` | 11 RQ1 runs + 3 cache builds | 11-13 22:03 | 11-14 06:03 | Done 05:13, all exit 0 |
+| 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Running |
+| 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` (est. 3.1 h) | — | — | Configured, waiting |
+
+### Next
+- RQ1 analysis: AR per symmetry class and visibility bin, bootstrap 95% confidence intervals, paired Wilcoxon tests with Holm correction, and figure scripts.
+- Start 02b once 02a has finished, on your go-ahead.
+
+---
+
 ## Days 3–4: Model, losses, metrics, noise injection, training pipeline (2026-11-12)
 
 **Status:** Done. Code commit `a7d3806`; results and notes committed with this entry (local only, not pushed).
