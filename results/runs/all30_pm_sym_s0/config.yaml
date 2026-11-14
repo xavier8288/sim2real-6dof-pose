@@ -1,0 +1,74 @@
+name: all30_pm_sym_s0
+seed: 0
+objects:
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+data:
+  root: data/tless
+  train_cache: data/cache_all30/train_pbr
+  test_cache: data/cache_all30/test_primesense
+  sim_val_cache: data/cache_all30/val_pbr
+  fewshot_cache: data/cache/train_primesense
+  fewshot_k: null
+  fewshot_seed: 0
+  noise:
+    modes: []
+    p_apply: 0.8
+loss:
+  rot: pm_sym
+  w_rot: 1.0
+  w_xy: 10.0
+  w_z: 1.0
+  w_conf: 0.1
+model:
+  pretrained: true
+  hidden: 512
+  dropout: 0.1
+train:
+  iters: 100000
+  batch_size: 128
+  lr: 0.0003
+  weight_decay: 0.0001
+  warmup: 500
+  workers: 8
+  amp: true
+  init_from: null
+  regime: full
+  l2sp_weight: 0.001
+  log_every: 100
+  loss_points: 500
+  loss_sym_steps: 36
+eval:
+  batch_size: 64
+  metric_points: 1000
+  metric_sym_steps: 360
+  save_features: false
+config_hash: d4f35e114c

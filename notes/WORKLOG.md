@@ -39,7 +39,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 | Batch | Jobs | Started | Deadline | Status |
 |---|---|---|---|---|
 | 01 `batch01_rq1` | 11 RQ1 runs + 3 cache builds | 11-13 22:03 | 11-14 06:03 | Done 05:13, all exit 0 |
-| 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Running |
+| 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Done 11:03 (206.7 min), exit 0 |
 | 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` (est. 3.1 h) | — | — | Configured, waiting |
 
 ### RQ1 statistical analysis (done 2026-11-14)
@@ -55,8 +55,28 @@ Full write-up: [03_rq1_analysis.md](03_rq1_analysis.md). Script: `analysis/rq1_a
 - **The occlusion hypothesis is refuted:** every loss falls to about 0.04 AR below 30% visibility. The differences between losses grow with visibility.
 - **Gross rotation failures don't depend on the loss:** about 25% of real instances have more than 90° error whichever loss is used. This motivates detecting failures with the confidence head (RQ3).
 
+### 30-object baseline (`all30_pm_sym_s0`, batch 02a)
+- **Overall AR:** real **0.299** (n = 6,666), held-out synthetic **0.650** (n = 10,500). Gap 0.35 (54% relative drop).
+- **Real AR by symmetry class:** continuous 0.363, discrete 0.252, none 0.122.
+- **The 6 subset objects do worse in the 30-object model.** Real AR per object vs the 6-object model at seed 0:
+
+  | Object | 30-object model | 6-object model |
+  |---|---|---|
+  | 1 | 0.277 | 0.306 |
+  | 4 | 0.327 | 0.424 |
+  | 5 | 0.307 | 0.549 |
+  | 18 | 0.138 | 0.282 |
+  | 20 | 0.151 | 0.317 |
+  | 21 | 0.126 | 0.326 |
+
+  - The training budget per object was the same (about 3.3k iterations per object), so sharing one backbone across 30 objects costs accuracy.
+  - The 6-object results should therefore be read as an optimistic per-object upper bound for this architecture.
+  - Not yet tested for significance. A paired comparison needs the instance indices matched across the two test caches.
+- **Throughput:** 10.5 it/s for the first 20k iterations, then about 7.8 it/s from about 30k onward, with GPU utilisation as low as 10%. The likely cause is the 58 GB memmap cache exceeding RAM, which makes the data loader wait on disk; this has not been verified. The 6-object cache (about 12 GB) is unaffected.
+
 ### Next
-- Start 02b once 02a has finished, on your go-ahead.
+- Start 02b (RQ3 at seed 0) on your go-ahead.
+- Optional: a paired 6-object vs 30-object comparison on matched instances.
 
 ---
 
