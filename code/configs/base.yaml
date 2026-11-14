@@ -2,7 +2,7 @@
 # Paths are relative to the Final/ directory.
 name: base
 seed: 0
-objects: [1, 4, 18, 20, 21, 27]   # 2 x continuous, 2 x discrete, 2 x no symmetry (notes/01_data_preparation.md)
+objects: [1, 4, 5, 18, 20, 21]   # 2 x continuous (1, 4), 2 x discrete 2-fold (5, 20), 2 x no symmetry (18, 21); see notes/01_data_preparation.md
 
 data:
   root: data/tless

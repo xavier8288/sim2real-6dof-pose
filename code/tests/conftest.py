@@ -11,7 +11,7 @@ from posebench.config import FINAL_DIR  # noqa: E402
 from posebench.data.bop_dataset import BopDataset  # noqa: E402
 from posebench.objects import ObjectBank  # noqa: E402
 
-OBJECTS = [1, 4, 18, 20, 21, 27]
+OBJECTS = [1, 4, 5, 18, 20, 21]
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 

@@ -29,16 +29,20 @@ Symmetry check: applying each listed symmetry to a model gives ≤ 6 mm nearest-
 3. **The real few-shot pool is a different context from the real test set.** `train_primesense` frames are unoccluded single objects on black. Few-shot frames will be drawn from this pool, so the test set stays untouched and the RQ2 fine-tune only transfers *sensor and appearance* realism, not *clutter* realism. This decomposition of the sim-to-real gap is worth stating explicitly in the paper; scene-split fine-tuning on test scenes is an optional extension.
 4. **Symmetry class counts (30 objects):** continuous 11, discrete 16, none 3 (ids 18, 21, 22).
 
-## Proposed object subset (to confirm)
+## Object subset (confirmed 2026-11-13)
 Two objects per symmetry class, chosen for test sample size and a range of occlusion:
 
 | Class | Object | BOP'19 test instances | Test occluded fraction (<0.5 visible) |
 |---|---|---|---|
 | continuous | 1 | 743 | 0.29 |
 | continuous | 4 | 594 | 0.18 |
+| discrete (2-fold) | 5 | 190 | 0.12 |
 | discrete (2-fold) | 20 | 240 | 0.17 |
-| discrete (4-fold) | 27 | 96 | 0.21 |
 | none | 18 | 146 | 0.10 |
 | none | 21 | 175 | 0.29 |
 
-That gives about 1,994 real test instances in total. Object 22 is left out because it nearly duplicates 21 (same diameter, similar geometry). Object 27's small n will give wider CIs; object 5 (2-fold, 190 instances) is the fallback.
+Decisions:
+- **Object 5 replaced the originally proposed object 27** (4-fold, only 96 test instances), by decision of the author. This gives narrower confidence intervals for the discrete class, at the cost of not covering a 4-fold symmetry. State this in the paper's limitations.
+- Object 22 is excluded because it nearly duplicates object 21. T-LESS has only three asymmetric objects (18, 21, 22).
+- The test set is imbalanced: continuous-symmetry objects make up most instances. RQ1 will therefore report **AR per symmetry class as the primary result** and pooled AR as secondary.
+- Runs made with the earlier subset (including object 27) are archived in `results/runs/_archive_subset_with_obj27/` and are not used in the paper.

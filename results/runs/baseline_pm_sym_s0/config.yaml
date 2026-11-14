@@ -3,10 +3,10 @@ seed: 0
 objects:
 - 1
 - 4
+- 5
 - 18
 - 20
 - 21
-- 27
 data:
   root: data/tless
   train_cache: data/cache/train_pbr
@@ -47,4 +47,4 @@ eval:
   metric_points: 1000
   metric_sym_steps: 360
   save_features: false
-config_hash: 1ee5af48b3
+config_hash: b6dd4e6da9
