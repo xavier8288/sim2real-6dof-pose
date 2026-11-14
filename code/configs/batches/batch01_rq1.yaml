@@ -1,0 +1,33 @@
+# Batch 01 (2026-11-13): RQ1 loss ablation, 4 losses x 3 seeds on objects 1,4,5,18,20,21.
+# rq1_pm_sym_s0 is the existing run results/runs/baseline_pm_sym_s0 (identical config) and is not repeated.
+# Ordered seed-major so an interrupted batch still yields complete per-seed comparisons.
+# Leftover time: build the caches for the one-off 30-object baseline (CPU only); training it is batch 02.
+jobs:
+  - {name: rq1_quat_mse_s0, set: [seed=0, loss.rot=quat_mse]}
+  - {name: rq1_geodesic_s0, set: [seed=0, loss.rot=geodesic]}
+  - {name: rq1_pm_s0,       set: [seed=0, loss.rot=pm]}
+  - {name: rq1_pm_sym_s1,   set: [seed=1, loss.rot=pm_sym]}
+  - {name: rq1_quat_mse_s1, set: [seed=1, loss.rot=quat_mse]}
+  - {name: rq1_geodesic_s1, set: [seed=1, loss.rot=geodesic]}
+  - {name: rq1_pm_s1,       set: [seed=1, loss.rot=pm]}
+  - {name: rq1_pm_sym_s2,   set: [seed=2, loss.rot=pm_sym]}
+  - {name: rq1_quat_mse_s2, set: [seed=2, loss.rot=quat_mse]}
+  - {name: rq1_geodesic_s2, set: [seed=2, loss.rot=geodesic]}
+  - {name: rq1_pm_s2,       set: [seed=2, loss.rot=pm]}
+  - name: cache_all30_test
+    est_min: 2
+    cmd: [-m, posebench.data.cache, --split, test_primesense, --bop19, --out, ../data/cache_all30/test_primesense,
+          --workers, "8", --objects, "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+          "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]
+  - name: cache_all30_val
+    est_min: 5
+    cmd: [-m, posebench.data.cache, --split, train_pbr, --max-per-obj, "350", --scenes, 45-49,
+          --out, ../data/cache_all30/val_pbr, --workers, "12", --objects, "1", "2", "3", "4", "5", "6", "7", "8", "9",
+          "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27",
+          "28", "29", "30"]
+  - name: cache_all30_train
+    est_min: 60
+    cmd: [-m, posebench.data.cache, --split, train_pbr, --max-per-obj, "25000", --jitter, --scenes, 0-44,
+          --out, ../data/cache_all30/train_pbr, --workers, "14", --objects, "1", "2", "3", "4", "5", "6", "7", "8",
+          "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26",
+          "27", "28", "29", "30"]
