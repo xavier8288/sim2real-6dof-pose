@@ -1,0 +1,30 @@
+{"event": "batch_start", "batch": "batch01_rq1", "deadline": "2026-11-14T06:03:36", "n_jobs": 14, "time": "2026-11-13T22:03:36"}
+{"event": "start", "job": "rq1_quat_mse_s0", "est_min": 38.0, "cmd": "-m posebench.train --set name=rq1_quat_mse_s0 seed=0 loss.rot=quat_mse", "time": "2026-11-13T22:03:36"}
+{"event": "end", "job": "rq1_quat_mse_s0", "returncode": 0, "minutes": 37.6, "real_AR": 0.1706, "sim_AR": 0.3671, "time": "2026-11-13T22:41:14"}
+{"event": "start", "job": "rq1_geodesic_s0", "est_min": 37.6, "cmd": "-m posebench.train --set name=rq1_geodesic_s0 seed=0 loss.rot=geodesic", "time": "2026-11-13T22:41:14"}
+{"event": "end", "job": "rq1_geodesic_s0", "returncode": 0, "minutes": 35.9, "real_AR": 0.2077, "sim_AR": 0.5216, "time": "2026-11-13T23:17:10"}
+{"event": "start", "job": "rq1_pm_s0", "est_min": 36.8, "cmd": "-m posebench.train --set name=rq1_pm_s0 seed=0 loss.rot=pm", "time": "2026-11-13T23:17:10"}
+{"event": "end", "job": "rq1_pm_s0", "returncode": 0, "minutes": 36.4, "real_AR": 0.2611, "sim_AR": 0.5624, "time": "2026-11-13T23:53:36"}
+{"event": "start", "job": "rq1_pm_sym_s1", "est_min": 36.7, "cmd": "-m posebench.train --set name=rq1_pm_sym_s1 seed=1 loss.rot=pm_sym", "time": "2026-11-13T23:53:36"}
+{"event": "end", "job": "rq1_pm_sym_s1", "returncode": 0, "minutes": 36.2, "real_AR": 0.4015, "sim_AR": 0.6978, "time": "2026-11-14T00:29:47"}
+{"event": "start", "job": "rq1_quat_mse_s1", "est_min": 36.5, "cmd": "-m posebench.train --set name=rq1_quat_mse_s1 seed=1 loss.rot=quat_mse", "time": "2026-11-14T00:29:47"}
+{"event": "end", "job": "rq1_quat_mse_s1", "returncode": 0, "minutes": 37.1, "real_AR": 0.1749, "sim_AR": 0.3947, "time": "2026-11-14T01:06:54"}
+{"event": "start", "job": "rq1_geodesic_s1", "est_min": 36.7, "cmd": "-m posebench.train --set name=rq1_geodesic_s1 seed=1 loss.rot=geodesic", "time": "2026-11-14T01:06:54"}
+{"event": "end", "job": "rq1_geodesic_s1", "returncode": 0, "minutes": 35.8, "real_AR": 0.2051, "sim_AR": 0.5029, "time": "2026-11-14T01:42:45"}
+{"event": "start", "job": "rq1_pm_s1", "est_min": 36.5, "cmd": "-m posebench.train --set name=rq1_pm_s1 seed=1 loss.rot=pm", "time": "2026-11-14T01:42:45"}
+{"event": "end", "job": "rq1_pm_s1", "returncode": 0, "minutes": 36.0, "real_AR": 0.2879, "sim_AR": 0.5669, "time": "2026-11-14T02:18:42"}
+{"event": "start", "job": "rq1_pm_sym_s2", "est_min": 36.4, "cmd": "-m posebench.train --set name=rq1_pm_sym_s2 seed=2 loss.rot=pm_sym", "time": "2026-11-14T02:18:42"}
+{"event": "end", "job": "rq1_pm_sym_s2", "returncode": 0, "minutes": 36.1, "real_AR": 0.4095, "sim_AR": 0.6889, "time": "2026-11-14T02:54:50"}
+{"event": "start", "job": "rq1_quat_mse_s2", "est_min": 36.4, "cmd": "-m posebench.train --set name=rq1_quat_mse_s2 seed=2 loss.rot=quat_mse", "time": "2026-11-14T02:54:50"}
+{"event": "end", "job": "rq1_quat_mse_s2", "returncode": 0, "minutes": 37.3, "real_AR": 0.1615, "sim_AR": 0.3918, "time": "2026-11-14T03:32:11"}
+{"event": "start", "job": "rq1_geodesic_s2", "est_min": 36.5, "cmd": "-m posebench.train --set name=rq1_geodesic_s2 seed=2 loss.rot=geodesic", "time": "2026-11-14T03:32:11"}
+{"event": "end", "job": "rq1_geodesic_s2", "returncode": 0, "minutes": 35.8, "real_AR": 0.2096, "sim_AR": 0.5155, "time": "2026-11-14T04:07:59"}
+{"event": "start", "job": "rq1_pm_s2", "est_min": 36.4, "cmd": "-m posebench.train --set name=rq1_pm_s2 seed=2 loss.rot=pm", "time": "2026-11-14T04:07:59"}
+{"event": "end", "job": "rq1_pm_s2", "returncode": 0, "minutes": 36.0, "real_AR": 0.2548, "sim_AR": 0.574, "time": "2026-11-14T04:44:00"}
+{"event": "start", "job": "cache_all30_test", "est_min": 2.0, "cmd": "-m posebench.data.cache --split test_primesense --bop19 --out ../data/cache_all30/test_primesense --workers 8 --objects 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30", "time": "2026-11-14T04:44:00"}
+{"event": "end", "job": "cache_all30_test", "returncode": 0, "minutes": 0.2, "time": "2026-11-14T04:44:13"}
+{"event": "start", "job": "cache_all30_val", "est_min": 5.0, "cmd": "-m posebench.data.cache --split train_pbr --max-per-obj 350 --scenes 45-49 --out ../data/cache_all30/val_pbr --workers 12 --objects 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30", "time": "2026-11-14T04:44:13"}
+{"event": "end", "job": "cache_all30_val", "returncode": 0, "minutes": 2.0, "time": "2026-11-14T04:46:14"}
+{"event": "start", "job": "cache_all30_train", "est_min": 60.0, "cmd": "-m posebench.data.cache --split train_pbr --max-per-obj 25000 --jitter --scenes 0-44 --out ../data/cache_all30/train_pbr --workers 14 --objects 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30", "time": "2026-11-14T04:46:14"}
+{"event": "end", "job": "cache_all30_train", "returncode": 0, "minutes": 27.0, "time": "2026-11-14T05:13:12"}
+{"event": "batch_end", "finished_runs": 11, "time": "2026-11-14T05:13:12"}

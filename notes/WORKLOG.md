@@ -42,8 +42,20 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 | 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Running |
 | 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` (est. 3.1 h) | — | — | Configured, waiting |
 
+### RQ1 statistical analysis (done 2026-11-14)
+Full write-up: [03_rq1_analysis.md](03_rq1_analysis.md). Script: `analysis/rq1_analysis.py`, using the new `posebench/stats.py` (4 new tests; 22/22 pass). Four figures, `fig_rq1_*.png`.
+- **Method:**
+  - Per-instance AR, averaged over seeds.
+  - 95% image-level cluster-bootstrap confidence intervals.
+  - Wilcoxon signed-rank test on per-image differences, rank-biserial effect size, Holm correction.
+  - An effect counts as robust only if it is also consistent across all 3 seeds.
+- **Robust ranking:** pm_sym > pm > geodesic > quat_mse in both domains. All Holm-adjusted p < 1e-26, 3/3 seeds. Real AR: pm_sym 0.391 [0.374, 0.410] vs quat_mse 0.169 [0.160, 0.179].
+- **Symmetry:** the symmetry-aware term gives its largest gain on discrete-symmetric objects (+0.236 real AR over pm). On asymmetric objects, where pm_sym ≡ pm, the difference is small and not seed-consistent. These objects act as a built-in control.
+- **The sim-to-real gap is not reduced by the loss:** about 0.30 absolute for geodesic, pm and pm_sym. Only the relative drop is smaller for pm_sym (43% vs 53–60%).
+- **The occlusion hypothesis is refuted:** every loss falls to about 0.04 AR below 30% visibility. The differences between losses grow with visibility.
+- **Gross rotation failures don't depend on the loss:** about 25% of real instances have more than 90° error whichever loss is used. This motivates detecting failures with the confidence head (RQ3).
+
 ### Next
-- RQ1 analysis: AR per symmetry class and visibility bin, bootstrap 95% confidence intervals, paired Wilcoxon tests with Holm correction, and figure scripts.
 - Start 02b once 02a has finished, on your go-ahead.
 
 ---
