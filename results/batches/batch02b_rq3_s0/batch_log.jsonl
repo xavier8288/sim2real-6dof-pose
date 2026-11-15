@@ -1,0 +1,12 @@
+{"event": "batch_start", "batch": "batch02b_rq3_s0", "deadline": "2026-11-14T20:29:32", "n_jobs": 5, "time": "2026-11-14T17:29:32"}
+{"event": "start", "job": "rq3_lowres_s0", "est_min": 37.0, "cmd": "-m posebench.train --set name=rq3_lowres_s0 seed=0 loss.rot=pm_sym data.noise.modes=[lowres]", "time": "2026-11-14T17:29:32"}
+{"event": "end", "job": "rq3_lowres_s0", "returncode": 0, "minutes": 33.7, "real_AR": 0.5421, "sim_AR": 0.649, "time": "2026-11-14T18:03:12"}
+{"event": "start", "job": "rq3_gaussian_s0", "est_min": 33.7, "cmd": "-m posebench.train --set name=rq3_gaussian_s0 seed=0 loss.rot=pm_sym data.noise.modes=[gaussian]", "time": "2026-11-14T18:03:12"}
+{"event": "end", "job": "rq3_gaussian_s0", "returncode": 0, "minutes": 34.1, "real_AR": 0.423, "sim_AR": 0.6871, "time": "2026-11-14T18:37:16"}
+{"event": "start", "job": "rq3_holes_s0", "est_min": 33.9, "cmd": "-m posebench.train --set name=rq3_holes_s0 seed=0 loss.rot=pm_sym data.noise.modes=[holes]", "time": "2026-11-14T18:37:16"}
+{"event": "end", "job": "rq3_holes_s0", "returncode": 0, "minutes": 34.0, "real_AR": 0.4473, "sim_AR": 0.694, "time": "2026-11-14T19:11:16"}
+{"event": "start", "job": "rq3_flying_s0", "est_min": 33.9, "cmd": "-m posebench.train --set name=rq3_flying_s0 seed=0 loss.rot=pm_sym data.noise.modes=[flying]", "time": "2026-11-14T19:11:16"}
+{"event": "end", "job": "rq3_flying_s0", "returncode": 0, "minutes": 34.3, "real_AR": 0.4375, "sim_AR": 0.692, "time": "2026-11-14T19:45:34"}
+{"event": "start", "job": "rq3_combined_s0", "est_min": 34.0, "cmd": "-m posebench.train --set name=rq3_combined_s0 seed=0 loss.rot=pm_sym data.noise.modes=combined", "time": "2026-11-14T19:45:34"}
+{"event": "end", "job": "rq3_combined_s0", "returncode": 0, "minutes": 38.9, "real_AR": 0.5632, "sim_AR": 0.6503, "time": "2026-11-14T20:24:27"}
+{"event": "batch_end", "finished_runs": 5, "time": "2026-11-14T20:24:27"}

@@ -40,7 +40,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 |---|---|---|---|---|
 | 01 `batch01_rq1` | 11 RQ1 runs + 3 cache builds | 11-13 22:03 | 11-14 06:03 | Done 05:13, all exit 0 |
 | 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Done 11:03 (206.7 min), exit 0 |
-| 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` (est. 3.1 h) | — | — | Configured, waiting |
+| 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` | 11-14 17:29 | 11-14 20:29 | Done 20:24, all 5 runs finished (33.7–38.9 min each), exit 0 |
 
 ### RQ1 statistical analysis (done 2026-11-14)
 Full write-up: [03_rq1_analysis.md](03_rq1_analysis.md). Script: `analysis/rq1_analysis.py`, using the new `posebench/stats.py` (4 new tests; 22/22 pass). Four figures, `fig_rq1_*.png`.
@@ -74,8 +74,31 @@ Full write-up: [03_rq1_analysis.md](03_rq1_analysis.md). Script: `analysis/rq1_a
   - Not yet tested for significance. A paired comparison needs the instance indices matched across the two test caches.
 - **Throughput:** 10.5 it/s for the first 20k iterations, then about 7.8 it/s from about 30k onward, with GPU utilisation as low as 10%. The likely cause is the 58 GB memmap cache exceeding RAM, which makes the data loader wait on disk; this has not been verified. The 6-object cache (about 12 GB) is unaffected.
 
+### RQ3 seed-0 results (batch 02b; single seed, so preliminary)
+Training with depth-noise augmentation adds no throughput cost: about 11 it/s, 34 min per run. `combined` took 38.9 min.
+
+| Variant (pm_sym, seed 0) | Real AR | Synthetic AR | Real AR (continuous / discrete / none) | Real median rotation / translation error | Confidence Spearman ρ (real) |
+|---|---|---|---|---|---|
+| clean (`baseline_pm_sym_s0`) | 0.362 | 0.686 | 0.357 / 0.419 / 0.307 | 35.6° / 8.6 mm | 0.70 |
+| lowres | 0.542 | 0.649 | 0.572 / 0.569 / 0.377 | 15.6° / 5.9 mm | 0.75 |
+| gaussian | 0.423 | 0.687 | 0.420 / 0.485 / 0.357 | 26.1° / 7.2 mm | 0.62 |
+| holes | 0.447 | 0.694 | 0.440 / 0.533 / 0.366 | 21.8° / 8.1 mm | 0.69 |
+| flying | 0.438 | 0.692 | 0.435 / 0.501 / 0.365 | 25.8° / 7.4 mm | 0.66 |
+| combined | **0.563** | 0.650 | 0.593 / 0.584 / 0.406 | 13.8° / 5.8 mm | 0.74 |
+
+- **Depth-artifact augmentation is by far the largest effect so far.**
+  - `combined` raises real AR from 0.362 to 0.563 (+0.20), cutting the sim-to-real gap from 0.32 to 0.09.
+  - For comparison, the best-vs-worst rotation loss in RQ1 differed by 0.22, and no loss changed the gap.
+- **Resolution degradation (`lowres`) does almost all of the work.** It reaches 0.542 alone. Gaussian noise, holes and flying pixels each give +0.06–0.09.
+  - This matches the EDA observation that real Primesense depth is blocky.
+  - A caveat: the three per-artifact noise levels were calibrated on real-train statistics, while the lowres factor (3–6) was chosen by visual comparison.
+- **Augmenting for realistic artifacts trades some synthetic accuracy for real accuracy.** `lowres` and `combined` lose about 0.04 synthetic AR, because the network learns to rely less on fine depth detail. The other three modes leave synthetic AR unchanged.
+- The confidence-accuracy correlation on real data stays at about 0.62–0.75 in every variant. Whether augmentation improves *calibration* needs the full precision-recall and reliability analysis (RQ3 analysis script, not written yet).
+- These numbers are preliminary: seed 0 only. The paired tests and confidence intervals need seeds 1–2 (batch 03).
+
 ### Next
-- Start 02b (RQ3 at seed 0) on your go-ahead.
+- Batch 03: RQ3 seeds 1–2, 10 runs, about 6 h.
+- RQ3 analysis script: AR with confidence intervals and paired tests vs clean; confidence precision-recall curves, AUROC and reliability diagrams; sim-real feature shift.
 - Optional: a paired 6-object vs 30-object comparison on matched instances.
 
 ---
