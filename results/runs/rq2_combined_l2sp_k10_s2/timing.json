@@ -1,0 +1,7 @@
+{
+ "train_seconds": 154.79113864898682,
+ "iters": 1500,
+ "it_per_s": 9.690477201033357,
+ "gpu": "NVIDIA RTX 3500 Ada Generation Laptop GPU",
+ "n_train_samples": 122638
+}

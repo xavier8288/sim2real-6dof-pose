@@ -1,0 +1,51 @@
+name: rq2_combined_frozen_k5_s2
+seed: 2
+objects:
+- 1
+- 4
+- 5
+- 18
+- 20
+- 21
+data:
+  root: data/tless
+  train_cache: data/cache/train_pbr
+  test_cache: data/cache/test_primesense
+  sim_val_cache: data/cache/val_pbr
+  fewshot_cache: data/cache/train_primesense
+  fewshot_k: 5
+  fewshot_seed: 2
+  fewshot_mix: 0.5
+  noise:
+    modes: combined
+    p_apply: 0.8
+loss:
+  rot: pm_sym
+  w_rot: 1.0
+  w_xy: 10.0
+  w_z: 1.0
+  w_conf: 0.1
+model:
+  pretrained: true
+  hidden: 512
+  dropout: 0.1
+train:
+  iters: 1500
+  batch_size: 64
+  lr: 0.0001
+  weight_decay: 0.0001
+  warmup: 50
+  workers: 8
+  amp: true
+  init_from: results/runs/rq3_combined_s2/checkpoints/last.pt
+  regime: frozen
+  l2sp_weight: 0.001
+  log_every: 100
+  loss_points: 500
+  loss_sym_steps: 36
+eval:
+  batch_size: 64
+  metric_points: 1000
+  metric_sym_steps: 360
+  save_features: false
+config_hash: d6ca4f27ee
