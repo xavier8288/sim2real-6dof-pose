@@ -41,6 +41,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 | 01 `batch01_rq1` | 11 RQ1 runs + 3 cache builds | 11-13 22:03 | 11-14 06:03 | Done 05:13, all exit 0 |
 | 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Done 11:03 (206.7 min), exit 0 |
 | 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` | 11-14 17:29 | 11-14 20:29 | Done 20:24, all 5 runs finished (33.7–38.9 min each), exit 0 |
+| 03 `batch03_rq3_s12` | `rq3_{lowres,gaussian,holes,flying,combined}_s{1,2}` (10 runs, est. 6 h) | 11-14 20:43 | 11-15 03:13 | Running |
 
 ### RQ1 statistical analysis (done 2026-11-14)
 Full write-up: [03_rq1_analysis.md](03_rq1_analysis.md). Script: `analysis/rq1_analysis.py`, using the new `posebench/stats.py` (4 new tests; 22/22 pass). Four figures, `fig_rq1_*.png`.
@@ -97,7 +98,7 @@ Training with depth-noise augmentation adds no throughput cost: about 11 it/s, 3
 - These numbers are preliminary: seed 0 only. The paired tests and confidence intervals need seeds 1–2 (batch 03).
 
 ### Next
-- Batch 03: RQ3 seeds 1–2, 10 runs, about 6 h.
+- Batch 03: RQ3 seeds 1–2, 10 runs, about 6 h. Started 2026-11-14 20:43.
 - RQ3 analysis script: AR with confidence intervals and paired tests vs clean; confidence precision-recall curves, AUROC and reliability diagrams; sim-real feature shift.
 - Optional: a paired 6-object vs 30-object comparison on matched instances.
 

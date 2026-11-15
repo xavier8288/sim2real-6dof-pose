@@ -1,0 +1,13 @@
+# Batch 03 (2026-11-14): RQ3 depth-artifact injection, seeds 1-2, pm_sym. Seed-major order so an interrupted batch
+# still yields a complete seed-1 set. Clean variant = rq1_pm_sym_s1/_s2. Estimated 10 x ~35 min = ~6 h.
+jobs:
+  - {name: rq3_lowres_s1,   set: [seed=1, loss.rot=pm_sym, "data.noise.modes=[lowres]"]}
+  - {name: rq3_gaussian_s1, set: [seed=1, loss.rot=pm_sym, "data.noise.modes=[gaussian]"]}
+  - {name: rq3_holes_s1,    set: [seed=1, loss.rot=pm_sym, "data.noise.modes=[holes]"]}
+  - {name: rq3_flying_s1,   set: [seed=1, loss.rot=pm_sym, "data.noise.modes=[flying]"]}
+  - {name: rq3_combined_s1, set: [seed=1, loss.rot=pm_sym, data.noise.modes=combined]}
+  - {name: rq3_lowres_s2,   set: [seed=2, loss.rot=pm_sym, "data.noise.modes=[lowres]"]}
+  - {name: rq3_gaussian_s2, set: [seed=2, loss.rot=pm_sym, "data.noise.modes=[gaussian]"]}
+  - {name: rq3_holes_s2,    set: [seed=2, loss.rot=pm_sym, "data.noise.modes=[holes]"]}
+  - {name: rq3_flying_s2,   set: [seed=2, loss.rot=pm_sym, "data.noise.modes=[flying]"]}
+  - {name: rq3_combined_s2, set: [seed=2, loss.rot=pm_sym, data.noise.modes=combined]}
