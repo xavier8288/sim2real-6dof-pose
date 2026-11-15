@@ -317,7 +317,7 @@ class RQ2Analysis:
         return {k: i for i, k in enumerate(K_ALL)}
 
     def fig_ar_vs_k(self, summ: pd.DataFrame) -> None:
-        fig, axes = plt.subplots(2, 2, figsize=(10, 6.6), sharex=True)
+        fig, axes = plt.subplots(2, 2, figsize=(10, 6.6), sharex=True, sharey="row")
         xp = self._xpos()
         for col, src in enumerate(SOURCES):
             for row, dom in enumerate(DOMAINS):
@@ -332,7 +332,7 @@ class RQ2Analysis:
                     ax.errorbar(x, dr.AR, yerr=[dr.AR - dr.AR_ci_low, dr.AR_ci_high - dr.AR], fmt="o-", ms=5,
                                 lw=1.6, elinewidth=1.2, capsize=0, color=REGIME_COLORS[r], label=REGIME_LABELS[r])
                 ax.axhline(d0.AR, ls=":", lw=1, color=INK_2)
-                if src == "clean":
+                if src == "clean" and dom == "real":
                     ref = summ[(summ.domain == dom) & (summ.source == "combined") & (summ.K == 0)]
                     if len(ref):
                         ax.axhline(ref.AR.iloc[0], ls="--", lw=1.2, color=SERIES[5])
@@ -340,7 +340,7 @@ class RQ2Analysis:
                                     xytext=(0, 4), textcoords="offset points", ha="right", fontsize=8,
                                     color=SERIES[5])
                 ax.set_title(f"{SOURCE_LABELS[src]}: {DOMAIN_LABELS[dom]}", loc="left", fontsize=10)
-                ax.set_ylim(0.2, 0.8)
+                ax.set_ylim(*({"real": (0.35, 0.65), "sim": (0.58, 0.72)}[dom]))
                 if col == 0:
                     ax.set_ylabel("Average recall (AR)")
         for ax in axes[1]:
@@ -379,7 +379,7 @@ class RQ2Analysis:
         h, l = axes[0].get_legend_handles_labels()
         fig.legend(h, l, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.08))
         fig.suptitle("Spending K labelled real frames: fine-tuning vs recalibration (seed mean)", x=0.01,
-                     ha="left", fontweight="bold")
+                     y=1.04, ha="left", fontweight="bold")
         fig.savefig(self.fig / "fig_rq2_calibration.png")
         plt.close(fig)
 

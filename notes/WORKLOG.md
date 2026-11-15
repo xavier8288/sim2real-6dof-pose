@@ -4,9 +4,39 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 5: RQ2 complete (2026-11-15)
+
+**Status:** Done. Batches 04a and 04b ran all 96 runs (exit code 0, 09:59–16:59). Recalibration prep and the full analysis are done.
+**Details:** [05_rq2_analysis.md](05_rq2_analysis.md) · `results/rq2/` · `results/figures/fig_rq2_{ar_vs_k,calibration}.png`
+
+### Findings (3 seeds; image-bootstrap CIs; Holm-corrected; robust = significant + 3/3 seeds)
+- **Few-shot fine-tuning helps, increasing in K.**
+  - Clean source: 0.391 → 0.488 at K = 50 (full).
+  - Combined source: 0.563 → 0.606, about four times smaller per K, and n.s. at K = 5.
+  - Real frames and simulated sensor noise are largely substitutes; combined + l2sp at K = 50 is best (0.608, gap 0.023).
+- **Sensor-noise simulation is worth more than 50 real frames per object:** clean + full fine-tuning at K = 50 is still −0.075 vs the combined source at K = 0 (robust). Caveat: the few-shot frames are uncluttered turntable views.
+- **Regimes:** full ≈ l2sp > partial (−0.01 to −0.016) > frozen (−0.03 to −0.046) on the clean source, all robust. The low-level filters must adapt, consistent with RQ3's resolution finding.
+  - L2-SP keeps the same accuracy with 3.6× less backbone drift (‖w − w₀‖² 23.6 vs 85.7, seed 0).
+- **Forgetting:** synthetic AR −0.013 to −0.027 everywhere, independent of K (bounded by the replay half).
+- **Discrete-symmetric objects gain nothing** from real frames on the combined source (0.588 → 0.590). Consistent with RQ1's symmetry-ambiguity floor.
+- **Calibration:** recalibrating the un-fine-tuned model on just 5 real frames per object cuts real ECE from 0.346 to 0.209, better than fine-tuning at any K (0.27 at K = 50; p_Holm < 0.002).
+  - Fine-tuning improves ranking instead (AUROC 0.84 → 0.87, and 0.87 → 0.90 for combined).
+  - Residual overconfidence comes from prior shift: the success rate on the uncluttered calibration frames is 0.50–0.56 vs 0.31 on the cluttered test set.
+
+### Code
+- `analysis/rq2_analysis.py`; the fixed figure layout was re-rendered.
+
+### Open / next (needs your agreement)
+- GDRNPP time-box (not started).
+- Optional: paired 6-object vs 30-object comparison; feature-drift analysis (MMD/CKA) for selected RQ2 cells.
+- ONNX export and latency; bibliography; paper drafting.
+- Push to GitHub (waiting for your go-ahead).
+
+---
+
 ## Day 5: RQ2 design and pilots (2026-11-15)
 
-**Status:** Design agreed; two pilots done. Batches 04a then 04b launched back-to-back at 09:59, with no effective deadline (24 h). The first run took 4.4 min (real AR 0.428 at K = 5, full), so 96 runs are expected to take about 7 h, finishing around 17:00.
+**Status:** Done; see "RQ2 complete" above. Batches 04a then 04b launched back-to-back at 09:59, with no effective deadline (24 h). The first run took 4.4 min (real AR 0.428 at K = 5, full), so 96 runs are expected to take about 7 h, finishing around 17:00.
 **Outputs:** `results/rq2/pilot_realonly.csv`, `results/rq2/pilot_mix.csv`, `results/rq2/pilot_holdout.json`
 
 ### Agreed design

@@ -1,0 +1,33 @@
+tau,comparison,source,K,ECE_diff_A_minus_B,ci_low,ci_high,p_boot,p_holm
+0.2,recal_only vs source sim_cal,clean,5,-0.13671,-0.14239,-0.1304,0,0
+0.2,full FT (sim_cal) vs recal_only,clean,5,0.1137,0.1023,0.12468,0,0
+0.2,recal_only vs source sim_cal,clean,10,-0.13153,-0.13677,-0.1262,0,0
+0.2,full FT (sim_cal) vs recal_only,clean,10,0.09277,0.080132,0.10592,0,0
+0.2,recal_only vs source sim_cal,clean,20,-0.15166,-0.15607,-0.14709,0,0
+0.2,full FT (sim_cal) vs recal_only,clean,20,0.10074,0.088993,0.11269,0,0
+0.2,recal_only vs source sim_cal,clean,50,-0.17463,-0.17915,-0.16972,0,0
+0.2,full FT (sim_cal) vs recal_only,clean,50,0.098227,0.086038,0.10988,0,0
+0.2,recal_only vs source sim_cal,combined,5,-0.0063039,-0.011594,-0.00099434,0.022,0.11
+0.2,full FT (sim_cal) vs recal_only,combined,5,-0.011399,-0.020928,-0.0026158,0.022,0.11
+0.2,recal_only vs source sim_cal,combined,10,-0.031156,-0.035531,-0.02508,0,0
+0.2,full FT (sim_cal) vs recal_only,combined,10,0.0043603,-0.0054429,0.013587,0.382,1
+0.2,recal_only vs source sim_cal,combined,20,-0.044318,-0.048447,-0.040085,0,0
+0.2,full FT (sim_cal) vs recal_only,combined,20,0.0036651,-0.0061653,0.012973,0.458,1
+0.2,recal_only vs source sim_cal,combined,50,-0.035571,-0.03774,-0.033013,0,0
+0.2,full FT (sim_cal) vs recal_only,combined,50,-0.00052827,-0.0096719,0.009712,0.93,1
+0.1,recal_only vs source sim_cal,clean,5,-0.1836,-0.19136,-0.17568,0,0
+0.1,full FT (sim_cal) vs recal_only,clean,5,0.17602,0.16676,0.18517,0,0
+0.1,recal_only vs source sim_cal,clean,10,-0.18843,-0.19559,-0.18077,0,0
+0.1,full FT (sim_cal) vs recal_only,clean,10,0.19117,0.1811,0.20143,0,0
+0.1,recal_only vs source sim_cal,clean,20,-0.19991,-0.20673,-0.19304,0,0
+0.1,full FT (sim_cal) vs recal_only,clean,20,0.18352,0.17273,0.19431,0,0
+0.1,recal_only vs source sim_cal,clean,50,-0.22956,-0.23674,-0.2221,0,0
+0.1,full FT (sim_cal) vs recal_only,clean,50,0.20728,0.19591,0.21888,0,0
+0.1,recal_only vs source sim_cal,combined,5,0.020841,0.014302,0.028089,0,0
+0.1,full FT (sim_cal) vs recal_only,combined,5,-0.01998,-0.029861,-0.0099702,0.002,0.004
+0.1,recal_only vs source sim_cal,combined,10,-0.0097358,-0.015536,-0.0032048,0,0
+0.1,full FT (sim_cal) vs recal_only,combined,10,0.011283,0.0018715,0.021598,0.016,0.016
+0.1,recal_only vs source sim_cal,combined,20,-0.031308,-0.03458,-0.027939,0,0
+0.1,full FT (sim_cal) vs recal_only,combined,20,0.027931,0.018971,0.03744,0,0
+0.1,recal_only vs source sim_cal,combined,50,-0.052927,-0.056089,-0.049453,0,0
+0.1,full FT (sim_cal) vs recal_only,combined,50,0.044122,0.034034,0.053186,0,0
