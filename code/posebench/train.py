@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from torch.utils.data import DataLoader, RandomSampler
+from torch.utils.data import ConcatDataset, DataLoader, Dataset, RandomSampler, WeightedRandomSampler
 
 from .config import FINAL_DIR, config_hash, load_config, resolve
 from .data.bop_dataset import BopDataset
@@ -74,17 +74,31 @@ class Trainer:
             self.opt, lambda i: min(1.0, (i + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(i, total) / total)))
         self.loss = PoseLoss(LossConfig(**cfg["loss"]), self.bank)
 
-    def _build_dataset(self) -> CropDataset:
+    def _build_dataset(self) -> Dataset:
+        """Synthetic training set, or (RQ2) the K-shot real set, optionally mixed with synthetic replay.
+
+        With data.fewshot_mix = m in (0, 1), a training sample is real with probability m and synthetic otherwise
+        (sampled by per-sample weights). Synthetic depth noise (data.noise) is applied to the synthetic part only;
+        the real frames already carry real sensor artefacts.
+        """
         d = self.cfg["data"]
         noise = DepthNoiseInjector(DepthNoiseConfig.from_dict(d["noise"], FINAL_DIR))
         idx = self.bank.index
-        if d["fewshot_k"]:
-            cache = resolve(d["fewshot_cache"])
-            obj_ids = np.load(cache / "meta.npz")["obj_id"]
-            keep = np.flatnonzero(np.isin(obj_ids, list(idx)))
-            sel = keep[select_fewshot(obj_ids[keep], int(d["fewshot_k"]), d["fewshot_seed"])]
+        self.sample_weights = None
+        if not d["fewshot_k"]:
+            return CropDataset(resolve(d["train_cache"]), idx, train=True, noise=noise)
+        cache = resolve(d["fewshot_cache"])
+        obj_ids = np.load(cache / "meta.npz")["obj_id"]
+        keep = np.flatnonzero(np.isin(obj_ids, list(idx)))
+        sel = keep[select_fewshot(obj_ids[keep], int(d["fewshot_k"]), d["fewshot_seed"])]
+        mix = d.get("fewshot_mix")
+        if not mix:
             return CropDataset(cache, idx, indices=sel, train=True, noise=noise)
-        return CropDataset(resolve(d["train_cache"]), idx, train=True, noise=noise)
+        real = CropDataset(cache, idx, indices=sel, train=True, noise=None)
+        sim = CropDataset(resolve(d["train_cache"]), idx, train=True, noise=noise)
+        self.sample_weights = torch.cat([torch.full((len(real),), float(mix) / len(real), dtype=torch.float64),
+                                         torch.full((len(sim),), (1 - float(mix)) / len(sim), dtype=torch.float64)])
+        return ConcatDataset([real, sim])
 
     def targets(self, b: dict) -> tuple[torch.Tensor, torch.Tensor]:
         R_allo = ego_to_allo(b["R"], b["t"])
@@ -93,7 +107,9 @@ class Trainer:
 
     def fit(self) -> dict:
         tr = self.cfg["train"]
-        sampler = RandomSampler(self.dataset, replacement=True, num_samples=tr["iters"] * tr["batch_size"])
+        n = tr["iters"] * tr["batch_size"]
+        sampler = (RandomSampler(self.dataset, replacement=True, num_samples=n) if self.sample_weights is None
+                   else WeightedRandomSampler(self.sample_weights, num_samples=n, replacement=True))
         loader = DataLoader(self.dataset, batch_size=tr["batch_size"], sampler=sampler, num_workers=tr["workers"],
                             pin_memory=True, drop_last=True, persistent_workers=tr["workers"] > 0,
                             worker_init_fn=_worker_init)

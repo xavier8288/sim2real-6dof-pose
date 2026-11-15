@@ -12,6 +12,7 @@ data:
   fewshot_cache: data/cache/train_primesense
   fewshot_k: null          # int -> train on K real frames per object (RQ2) instead of train_cache
   fewshot_seed: 0
+  fewshot_mix: null         # RQ2: fraction of real samples per batch; rest synthetic replay (null = real only)
   noise:                   # RQ3: modes subset of [lowres, gaussian, holes, flying] or "combined"
     modes: []
     p_apply: 0.8

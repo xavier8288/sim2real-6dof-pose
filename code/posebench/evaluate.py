@@ -43,9 +43,9 @@ class Evaluator:
 
     @torch.no_grad()
     def run(self, model: torch.nn.Module, cache: str | Path, limit: int | None = None,
-            save_features: bool = False) -> tuple[pd.DataFrame, dict, np.ndarray | None]:
+            save_features: bool = False, indices: np.ndarray | None = None) -> tuple[pd.DataFrame, dict, np.ndarray | None]:
         bank = self.full
-        dset = CropDataset(resolve(cache), bank.index, train=False, seed=self.cfg["seed"])
+        dset = CropDataset(resolve(cache), bank.index, indices=indices, train=False, seed=self.cfg["seed"])
         if limit and limit < len(dset):
             rng = np.random.default_rng(self.cfg["seed"])
             dset.indices = np.sort(rng.choice(dset.indices, limit, replace=False))
@@ -84,7 +84,8 @@ class Evaluator:
 
 
 def evaluate_run(run_dir: Path, cache: str | None = None, tag: str = "", limit: int | None = None,
-                 save_features: bool | None = None, model: torch.nn.Module | None = None) -> dict:
+                 save_features: bool | None = None, model: torch.nn.Module | None = None,
+                 indices: np.ndarray | None = None) -> dict:
     cfg = yaml.safe_load(open(run_dir / "config.yaml"))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if model is None:
@@ -92,7 +93,7 @@ def evaluate_run(run_dir: Path, cache: str | None = None, tag: str = "", limit: 
                             dropout=cfg["model"]["dropout"]).to(device)
         model.load_state_dict(torch.load(run_dir / "checkpoints" / "last.pt", map_location=device)["model"])
     sf = cfg["eval"]["save_features"] if save_features is None else save_features
-    df, metrics, feats = Evaluator(cfg, device).run(model, cache or cfg["data"]["test_cache"], limit, sf)
+    df, metrics, feats = Evaluator(cfg, device).run(model, cache or cfg["data"]["test_cache"], limit, sf, indices)
     suffix = f"_{tag}" if tag else ""
     df.to_csv(run_dir / f"per_instance{suffix}.csv", index=False)
     with open(run_dir / f"metrics{suffix}.json", "w") as f:

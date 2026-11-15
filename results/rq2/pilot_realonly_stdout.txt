@@ -1,0 +1,116 @@
+held-out real-train frames: 886
+{'regime': 'none', 'iters': 0, 'train_s': 0.0, 'AR_rtval': 0.3559255079006772, 'AR_sim': 0.6864761904761905}
+[pilot_rq2_full_it500] it 100/500 loss 0.2112 rot 0.1206 trans 0.2223 pm_sym 0.1206 | 1.96 it/s
+[pilot_rq2_full_it500] it 200/500 loss -0.0568 rot 0.0502 trans 0.0950 pm_sym 0.0502 | 3.53 it/s
+[pilot_rq2_full_it500] it 300/500 loss -0.0925 rot 0.0430 trans 0.0820 pm_sym 0.0430 | 4.84 it/s
+[pilot_rq2_full_it500] it 400/500 loss -0.1139 rot 0.0396 trans 0.0721 pm_sym 0.0396 | 5.95 it/s
+[pilot_rq2_full_it500] it 500/500 loss -0.1270 rot 0.0377 trans 0.0653 pm_sym 0.0377 | 6.89 it/s
+{'regime': 'full', 'iters': 500, 'train_s': 72.6, 'AR_rtval': 0.40513544018058695, 'AR_sim': 0.5089523809523809}
+[pilot_rq2_full_it1500] it 100/1500 loss 0.2105 rot 0.1207 trans 0.2216 pm_sym 0.1207 | 1.99 it/s
+[pilot_rq2_full_it1500] it 200/1500 loss -0.0539 rot 0.0503 trans 0.0979 pm_sym 0.0503 | 3.61 it/s
+[pilot_rq2_full_it1500] it 300/1500 loss -0.0852 rot 0.0430 trans 0.0895 pm_sym 0.0430 | 4.95 it/s
+[pilot_rq2_full_it1500] it 400/1500 loss -0.1092 rot 0.0385 trans 0.0823 pm_sym 0.0385 | 6.06 it/s
+[pilot_rq2_full_it1500] it 500/1500 loss -0.1265 rot 0.0352 trans 0.0774 pm_sym 0.0352 | 7.01 it/s
+[pilot_rq2_full_it1500] it 600/1500 loss -0.1450 rot 0.0321 trans 0.0713 pm_sym 0.0321 | 7.84 it/s
+[pilot_rq2_full_it1500] it 700/1500 loss -0.1527 rot 0.0316 trans 0.0659 pm_sym 0.0316 | 8.57 it/s
+[pilot_rq2_full_it1500] it 800/1500 loss -0.1623 rot 0.0301 trans 0.0631 pm_sym 0.0301 | 9.21 it/s
+[pilot_rq2_full_it1500] it 900/1500 loss -0.1732 rot 0.0286 trans 0.0589 pm_sym 0.0286 | 9.78 it/s
+[pilot_rq2_full_it1500] it 1000/1500 loss -0.1821 rot 0.0276 trans 0.0549 pm_sym 0.0276 | 10.28 it/s
+[pilot_rq2_full_it1500] it 1100/1500 loss -0.1901 rot 0.0266 trans 0.0519 pm_sym 0.0266 | 10.74 it/s
+[pilot_rq2_full_it1500] it 1200/1500 loss -0.1951 rot 0.0260 trans 0.0494 pm_sym 0.0260 | 11.15 it/s
+[pilot_rq2_full_it1500] it 1300/1500 loss -0.1989 rot 0.0255 trans 0.0488 pm_sym 0.0255 | 11.50 it/s
+[pilot_rq2_full_it1500] it 1400/1500 loss -0.1994 rot 0.0256 trans 0.0473 pm_sym 0.0256 | 11.81 it/s
+[pilot_rq2_full_it1500] it 1500/1500 loss -0.1984 rot 0.0259 trans 0.0471 pm_sym 0.0259 | 12.11 it/s
+{'regime': 'full', 'iters': 1500, 'train_s': 123.9, 'AR_rtval': 0.3551354401805869, 'AR_sim': 0.43840476190476185}
+[pilot_rq2_full_it3000] it 100/3000 loss 0.2129 rot 0.1209 trans 0.2237 pm_sym 0.1209 | 2.02 it/s
+[pilot_rq2_full_it3000] it 200/3000 loss -0.0511 rot 0.0517 trans 0.0991 pm_sym 0.0517 | 3.66 it/s
+[pilot_rq2_full_it3000] it 300/3000 loss -0.0834 rot 0.0435 trans 0.0910 pm_sym 0.0435 | 5.01 it/s
+[pilot_rq2_full_it3000] it 400/3000 loss -0.1051 rot 0.0388 trans 0.0856 pm_sym 0.0388 | 6.15 it/s
+[pilot_rq2_full_it3000] it 500/3000 loss -0.1248 rot 0.0354 trans 0.0785 pm_sym 0.0354 | 7.12 it/s
+[pilot_rq2_full_it3000] it 600/3000 loss -0.1430 rot 0.0320 trans 0.0743 pm_sym 0.0320 | 7.95 it/s
+[pilot_rq2_full_it3000] it 700/3000 loss -0.1486 rot 0.0314 trans 0.0714 pm_sym 0.0314 | 8.66 it/s
+[pilot_rq2_full_it3000] it 800/3000 loss -0.1576 rot 0.0296 trans 0.0699 pm_sym 0.0296 | 9.30 it/s
+[pilot_rq2_full_it3000] it 900/3000 loss -0.1688 rot 0.0281 trans 0.0658 pm_sym 0.0281 | 9.86 it/s
+[pilot_rq2_full_it3000] it 1000/3000 loss -0.1801 rot 0.0267 trans 0.0612 pm_sym 0.0267 | 10.30 it/s
+[pilot_rq2_full_it3000] it 1100/3000 loss -0.1873 rot 0.0255 trans 0.0600 pm_sym 0.0255 | 10.67 it/s
+[pilot_rq2_full_it3000] it 1200/3000 loss -0.1944 rot 0.0246 trans 0.0573 pm_sym 0.0246 | 11.01 it/s
+[pilot_rq2_full_it3000] it 1300/3000 loss -0.2020 rot 0.0236 trans 0.0556 pm_sym 0.0236 | 11.31 it/s
+[pilot_rq2_full_it3000] it 1400/3000 loss -0.2074 rot 0.0228 trans 0.0538 pm_sym 0.0228 | 11.59 it/s
+[pilot_rq2_full_it3000] it 1500/3000 loss -0.2112 rot 0.0226 trans 0.0522 pm_sym 0.0226 | 11.85 it/s
+[pilot_rq2_full_it3000] it 1600/3000 loss -0.2199 rot 0.0214 trans 0.0498 pm_sym 0.0214 | 12.06 it/s
+[pilot_rq2_full_it3000] it 1700/3000 loss -0.2262 rot 0.0206 trans 0.0476 pm_sym 0.0206 | 12.27 it/s
+[pilot_rq2_full_it3000] it 1800/3000 loss -0.2271 rot 0.0207 trans 0.0466 pm_sym 0.0207 | 12.48 it/s
+[pilot_rq2_full_it3000] it 1900/3000 loss -0.2329 rot 0.0200 trans 0.0448 pm_sym 0.0200 | 12.69 it/s
+[pilot_rq2_full_it3000] it 2000/3000 loss -0.2365 rot 0.0197 trans 0.0429 pm_sym 0.0197 | 12.88 it/s
+[pilot_rq2_full_it3000] it 2100/3000 loss -0.2370 rot 0.0195 trans 0.0435 pm_sym 0.0195 | 13.06 it/s
+[pilot_rq2_full_it3000] it 2200/3000 loss -0.2435 rot 0.0191 trans 0.0409 pm_sym 0.0191 | 13.23 it/s
+[pilot_rq2_full_it3000] it 2300/3000 loss -0.2468 rot 0.0188 trans 0.0391 pm_sym 0.0188 | 13.37 it/s
+[pilot_rq2_full_it3000] it 2400/3000 loss -0.2463 rot 0.0189 trans 0.0394 pm_sym 0.0189 | 13.51 it/s
+[pilot_rq2_full_it3000] it 2500/3000 loss -0.2514 rot 0.0184 trans 0.0373 pm_sym 0.0184 | 13.65 it/s
+[pilot_rq2_full_it3000] it 2600/3000 loss -0.2496 rot 0.0187 trans 0.0372 pm_sym 0.0187 | 13.77 it/s
+[pilot_rq2_full_it3000] it 2700/3000 loss -0.2513 rot 0.0184 trans 0.0373 pm_sym 0.0184 | 13.88 it/s
+[pilot_rq2_full_it3000] it 2800/3000 loss -0.2527 rot 0.0184 trans 0.0357 pm_sym 0.0184 | 13.98 it/s
+[pilot_rq2_full_it3000] it 2900/3000 loss -0.2556 rot 0.0179 trans 0.0363 pm_sym 0.0179 | 14.10 it/s
+[pilot_rq2_full_it3000] it 3000/3000 loss -0.2517 rot 0.0184 trans 0.0367 pm_sym 0.0184 | 14.22 it/s
+{'regime': 'full', 'iters': 3000, 'train_s': 211.0, 'AR_rtval': 0.31856659142212185, 'AR_sim': 0.3794285714285714}
+[pilot_rq2_frozen_it500] it 100/500 loss 1.5562 rot 0.1983 trans 1.4447 pm_sym 0.1983 | 2.03 it/s
+[pilot_rq2_frozen_it500] it 200/500 loss 0.1835 rot 0.1098 trans 0.2234 pm_sym 0.1098 | 3.76 it/s
+[pilot_rq2_frozen_it500] it 300/500 loss 0.0220 rot 0.0805 trans 0.1187 pm_sym 0.0805 | 5.27 it/s
+[pilot_rq2_frozen_it500] it 400/500 loss -0.0194 rot 0.0687 trans 0.1027 pm_sym 0.0687 | 6.59 it/s
+[pilot_rq2_frozen_it500] it 500/500 loss -0.0336 rot 0.0659 trans 0.0957 pm_sym 0.0659 | 7.76 it/s
+{'regime': 'frozen', 'iters': 500, 'train_s': 64.4, 'AR_rtval': 0.318961625282167, 'AR_sim': 0.49535714285714283}
+[pilot_rq2_frozen_it1500] it 100/1500 loss 1.5461 rot 0.1974 trans 1.4358 pm_sym 0.1974 | 2.01 it/s
+[pilot_rq2_frozen_it1500] it 200/1500 loss 0.1629 rot 0.1063 trans 0.2096 pm_sym 0.1063 | 3.72 it/s
+[pilot_rq2_frozen_it1500] it 300/1500 loss 0.0032 rot 0.0728 trans 0.1166 pm_sym 0.0728 | 5.20 it/s
+[pilot_rq2_frozen_it1500] it 400/1500 loss -0.0487 rot 0.0575 trans 0.1010 pm_sym 0.0575 | 6.47 it/s
+[pilot_rq2_frozen_it1500] it 500/1500 loss -0.0789 rot 0.0505 trans 0.0897 pm_sym 0.0505 | 7.58 it/s
+[pilot_rq2_frozen_it1500] it 600/1500 loss -0.0968 rot 0.0455 trans 0.0852 pm_sym 0.0455 | 8.55 it/s
+[pilot_rq2_frozen_it1500] it 700/1500 loss -0.1099 rot 0.0426 trans 0.0806 pm_sym 0.0426 | 9.40 it/s
+[pilot_rq2_frozen_it1500] it 800/1500 loss -0.1214 rot 0.0398 trans 0.0775 pm_sym 0.0398 | 10.11 it/s
+[pilot_rq2_frozen_it1500] it 900/1500 loss -0.1353 rot 0.0372 trans 0.0717 pm_sym 0.0372 | 10.76 it/s
+[pilot_rq2_frozen_it1500] it 1000/1500 loss -0.1427 rot 0.0361 trans 0.0695 pm_sym 0.0361 | 11.37 it/s
+[pilot_rq2_frozen_it1500] it 1100/1500 loss -0.1487 rot 0.0347 trans 0.0664 pm_sym 0.0347 | 11.95 it/s
+[pilot_rq2_frozen_it1500] it 1200/1500 loss -0.1519 rot 0.0348 trans 0.0651 pm_sym 0.0348 | 12.47 it/s
+[pilot_rq2_frozen_it1500] it 1300/1500 loss -0.1531 rot 0.0344 trans 0.0648 pm_sym 0.0344 | 12.96 it/s
+[pilot_rq2_frozen_it1500] it 1400/1500 loss -0.1548 rot 0.0335 trans 0.0650 pm_sym 0.0335 | 13.40 it/s
+[pilot_rq2_frozen_it1500] it 1500/1500 loss -0.1593 rot 0.0330 trans 0.0623 pm_sym 0.0330 | 13.82 it/s
+{'regime': 'frozen', 'iters': 1500, 'train_s': 108.6, 'AR_rtval': 0.292155756207675, 'AR_sim': 0.4309761904761905}
+[pilot_rq2_frozen_it3000] it 100/3000 loss 1.5423 rot 0.1979 trans 1.4312 pm_sym 0.1979 | 2.00 it/s
+[pilot_rq2_frozen_it3000] it 200/3000 loss 0.1559 rot 0.1054 trans 0.2043 pm_sym 0.1054 | 3.72 it/s
+[pilot_rq2_frozen_it3000] it 300/3000 loss 0.0003 rot 0.0724 trans 0.1154 pm_sym 0.0724 | 5.19 it/s
+[pilot_rq2_frozen_it3000] it 400/3000 loss -0.0517 rot 0.0572 trans 0.0997 pm_sym 0.0572 | 6.51 it/s
+[pilot_rq2_frozen_it3000] it 500/3000 loss -0.0809 rot 0.0500 trans 0.0904 pm_sym 0.0500 | 7.62 it/s
+[pilot_rq2_frozen_it3000] it 600/3000 loss -0.0985 rot 0.0449 trans 0.0861 pm_sym 0.0449 | 8.62 it/s
+[pilot_rq2_frozen_it3000] it 700/3000 loss -0.1139 rot 0.0411 trans 0.0809 pm_sym 0.0411 | 9.49 it/s
+[pilot_rq2_frozen_it3000] it 800/3000 loss -0.1258 rot 0.0375 trans 0.0799 pm_sym 0.0375 | 10.29 it/s
+[pilot_rq2_frozen_it3000] it 900/3000 loss -0.1419 rot 0.0340 trans 0.0745 pm_sym 0.0340 | 11.00 it/s
+[pilot_rq2_frozen_it3000] it 1000/3000 loss -0.1520 rot 0.0319 trans 0.0720 pm_sym 0.0319 | 11.66 it/s
+[pilot_rq2_frozen_it3000] it 1100/3000 loss -0.1591 rot 0.0304 trans 0.0688 pm_sym 0.0304 | 12.23 it/s
+[pilot_rq2_frozen_it3000] it 1200/3000 loss -0.1692 rot 0.0288 trans 0.0654 pm_sym 0.0288 | 12.74 it/s
+[pilot_rq2_frozen_it3000] it 1300/3000 loss -0.1730 rot 0.0282 trans 0.0651 pm_sym 0.0282 | 13.24 it/s
+[pilot_rq2_frozen_it3000] it 1400/3000 loss -0.1799 rot 0.0269 trans 0.0633 pm_sym 0.0269 | 13.70 it/s
+[pilot_rq2_frozen_it3000] it 1500/3000 loss -0.1874 rot 0.0261 trans 0.0599 pm_sym 0.0261 | 14.11 it/s
+[pilot_rq2_frozen_it3000] it 1600/3000 loss -0.1908 rot 0.0256 trans 0.0583 pm_sym 0.0256 | 14.47 it/s
+[pilot_rq2_frozen_it3000] it 1700/3000 loss -0.1994 rot 0.0243 trans 0.0563 pm_sym 0.0243 | 14.81 it/s
+[pilot_rq2_frozen_it3000] it 1800/3000 loss -0.1975 rot 0.0249 trans 0.0559 pm_sym 0.0249 | 15.11 it/s
+[pilot_rq2_frozen_it3000] it 1900/3000 loss -0.2034 rot 0.0240 trans 0.0547 pm_sym 0.0240 | 15.38 it/s
+[pilot_rq2_frozen_it3000] it 2000/3000 loss -0.2062 rot 0.0237 trans 0.0531 pm_sym 0.0237 | 15.64 it/s
+[pilot_rq2_frozen_it3000] it 2100/3000 loss -0.2095 rot 0.0235 trans 0.0516 pm_sym 0.0235 | 15.89 it/s
+[pilot_rq2_frozen_it3000] it 2200/3000 loss -0.2110 rot 0.0232 trans 0.0512 pm_sym 0.0232 | 16.10 it/s
+[pilot_rq2_frozen_it3000] it 2300/3000 loss -0.2147 rot 0.0227 trans 0.0498 pm_sym 0.0227 | 16.32 it/s
+[pilot_rq2_frozen_it3000] it 2400/3000 loss -0.2149 rot 0.0229 trans 0.0492 pm_sym 0.0229 | 16.51 it/s
+[pilot_rq2_frozen_it3000] it 2500/3000 loss -0.2181 rot 0.0225 trans 0.0481 pm_sym 0.0225 | 16.71 it/s
+[pilot_rq2_frozen_it3000] it 2600/3000 loss -0.2201 rot 0.0223 trans 0.0473 pm_sym 0.0223 | 16.91 it/s
+[pilot_rq2_frozen_it3000] it 2700/3000 loss -0.2212 rot 0.0220 trans 0.0475 pm_sym 0.0220 | 17.08 it/s
+[pilot_rq2_frozen_it3000] it 2800/3000 loss -0.2176 rot 0.0227 trans 0.0473 pm_sym 0.0227 | 17.27 it/s
+[pilot_rq2_frozen_it3000] it 2900/3000 loss -0.2223 rot 0.0220 trans 0.0469 pm_sym 0.0220 | 17.44 it/s
+[pilot_rq2_frozen_it3000] it 3000/3000 loss -0.2195 rot 0.0223 trans 0.0475 pm_sym 0.0223 | 17.60 it/s
+{'regime': 'frozen', 'iters': 3000, 'train_s': 170.5, 'AR_rtval': 0.2693566591422122, 'AR_sim': 0.3814047619047619}
+regime  iters  train_s  AR_rtval   AR_sim
+  none      0      0.0  0.355926 0.686476
+  full    500     72.6  0.405135 0.508952
+  full   1500    123.9  0.355135 0.438405
+  full   3000    211.0  0.318567 0.379429
+frozen    500     64.4  0.318962 0.495357
+frozen   1500    108.6  0.292156 0.430976
+frozen   3000    170.5  0.269357 0.381405
