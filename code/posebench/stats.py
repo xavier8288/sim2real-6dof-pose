@@ -42,6 +42,15 @@ class ClusterBootstrap:
         csize = np.bincount(self.clusters, minlength=self.n_clusters).astype(np.float64)
         return (self.counts @ csum) / (self.counts @ csize)
 
+    def index_replicates(self):
+        """Yield instance-index arrays, one per bootstrap replicate (for statistics that are not plain means,
+        e.g. AUROC or ECE). Uses the same cluster draws as `replicates`, so paired differences stay paired."""
+        order = np.argsort(self.clusters, kind="stable")
+        bounds = np.searchsorted(self.clusters[order], np.arange(self.n_clusters + 1))
+        for row in self.counts:
+            picked = np.flatnonzero(row)
+            yield np.concatenate([np.tile(order[bounds[c]:bounds[c + 1]], int(row[c])) for c in picked])
+
     def ci(self, x: np.ndarray, level: float = 0.95) -> tuple[float, float]:
         r = self.replicates(x)
         a = (1 - level) / 2

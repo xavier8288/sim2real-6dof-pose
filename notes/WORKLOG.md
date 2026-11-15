@@ -99,7 +99,11 @@ Training with depth-noise augmentation adds no throughput cost: about 11 it/s, 3
 
 ### Next
 - Batch 03: RQ3 seeds 1–2, 10 runs, about 6 h. Started 2026-11-14 20:43.
-- RQ3 analysis script: AR with confidence intervals and paired tests vs clean; confidence precision-recall curves, AUROC and reliability diagrams; sim-real feature shift.
+- RQ3 analysis script written: `analysis/rq3_analysis.py`, plus `posebench/confidence.py` and 4 new tests. Not run yet; it runs after batch 03, as agreed.
+  - Agreed 2026-11-14: correct pose := MSSD < **0.2d** (primary), with 0.1d as a sensitivity check. At 0.1d only 7% of the clean model's real poses count as correct, too few for stable PR and calibration estimates.
+  - Agreed: confidence is calibrated by isotonic regression fitted on **held-out synthetic data only**, then applied unchanged to real. There is no leakage, it matches zero-shot deployment, and the remaining real ECE measures the calibration shift.
+- Batch 03 has a fixed 03:13 deadline inside the runner. The deadline isn't needed (your instruction), so a watcher relaunches any deadline-skipped jobs with a 24 h limit.
+- Heavy CPU/GPU work waits until batch 03 finishes (your instruction).
 - Optional: a paired 6-object vs 30-object comparison on matched instances.
 
 ---
