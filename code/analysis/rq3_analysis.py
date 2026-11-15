@@ -337,12 +337,11 @@ class RQ3Analysis:
             ax.set_xlim(0, 1)
             ax.set_ylim(0, 1)
             ax.grid(axis="x", color="#e4e3df", lw=0.8)
-        for ax in axes[1]:
-            ax.set_xlabel("Predicted P(correct) (calibrated on synthetic)")
+        fig.supxlabel("Predicted P(correct), isotonic map fitted on synthetic data", y=0.02)
         for ax in axes[:, 0]:
             ax.set_ylabel("Observed fraction correct")
         h, l = axes[0, 0].get_legend_handles_labels()
-        fig.legend(h, l, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.04))
+        fig.legend(h, l, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.06))
         fig.suptitle(f"Reliability after synthetic-only isotonic calibration (correct: MSSD < {PRIMARY_TAU}d, "
                      f"seeds pooled)", x=0.01, ha="left", fontweight="bold")
         fig.savefig(self.fig / "fig_rq3_reliability.png")

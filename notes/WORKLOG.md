@@ -4,6 +4,31 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 5: RQ3 complete (2026-11-15)
+
+**Status:** Done. 18 RQ3 runs (6 variants × 3 seeds), analysis run after batch 03 as agreed.
+**Details:** [04_rq3_analysis.md](04_rq3_analysis.md) · `results/rq3/` · `results/figures/fig_rq3_*.png`
+
+### Findings (pm_sym, 3 seeds; 95% image-bootstrap CIs; Holm-corrected)
+- **Depth-artifact training robustly improves real AR for every variant** (3/3 seeds, p_Holm < 1e-4). Clean 0.391 → lowres 0.562, combined 0.563, holes 0.450, flying 0.445, gaussian 0.424.
+- **Combined = lowres** (Δ = +0.0003 [−0.006, 0.007], n.s.). Resolution degradation is the dominant real-depth discrepancy; the other artifacts add nothing on top of it.
+- **The sim-to-real gap falls by about 70%:** 0.300 → 0.083 (combined). The cost is −0.045 synthetic AR, a robustness trade-off. Contrast with RQ1, where the loss raised both domains equally and left the gap unchanged.
+- **Confidence ranking survives the shift:** real AUROC 0.82–0.88, and precision at 25% coverage is 0.68 (clean) and 0.92 (lowres/combined).
+- **Calibration does not survive it:** after synthetic-only isotonic calibration, synthetic ECE is about 0.02 but real ECE is 0.35 (clean), uniformly overconfident. lowres and combined halve it to about 0.18 (p_Holm < 0.002).
+- **Gaussian and flying raise AR but slightly lower AUROC** (−0.02, significant). Accuracy and failure detectability are different objectives.
+- At τ = 0.1d (sensitivity check), the ECE and AUPRC conclusions hold, but the AUROC differences are not significant.
+
+### Code
+- `analysis/rq3_analysis.py`, `posebench/confidence.py`, `ClusterBootstrap.index_replicates` in `posebench/stats.py`. 26 tests pass.
+
+### Open / next (needs your agreement)
+- RQ2 few-shot fine-tuning grid. RQ3 suggests starting from the **combined** (or lowres) model as well as the clean one, and adding few-shot *recalibration* as an outcome.
+- GDRNPP time-box (Days 5–6 in the plan, not started).
+- Paired 6-object vs 30-object comparison (optional).
+- Push to GitHub (waiting for your go-ahead).
+
+---
+
 ## Days 4–5: Subset confirmed, compute baseline, RQ1 batch, 30-object baseline (2026-11-13 → 11-14)
 
 **Status:** In progress. RQ1 training is complete; RQ1 statistical analysis is pending; batch 02a is running.
@@ -41,7 +66,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 | 01 `batch01_rq1` | 11 RQ1 runs + 3 cache builds | 11-13 22:03 | 11-14 06:03 | Done 05:13, all exit 0 |
 | 02a `batch02a_all30` | `all30_pm_sym_s0` (30 objects, 100k iterations, est. 3.1 h) | 11-14 07:36 | 11-14 11:06 | Done 11:03 (206.7 min), exit 0 |
 | 02b `batch02b_rq3_s0` | `rq3_{lowres,gaussian,holes,flying,combined}_s0` | 11-14 17:29 | 11-14 20:29 | Done 20:24, all 5 runs finished (33.7–38.9 min each), exit 0 |
-| 03 `batch03_rq3_s12` | `rq3_{lowres,gaussian,holes,flying,combined}_s{1,2}` (10 runs, est. 6 h) | 11-14 20:43 | 11-15 03:13 | Running |
+| 03 `batch03_rq3_s12` | `rq3_{lowres,gaussian,holes,flying,combined}_s{1,2}` (10 runs) | 11-14 20:43 | 11-15 03:13 | Done 02:26, all 10 runs finished (33.7–35.4 min each), exit 0, none skipped |
 
 ### RQ1 statistical analysis (done 2026-11-14)
 Full write-up: [03_rq1_analysis.md](03_rq1_analysis.md). Script: `analysis/rq1_analysis.py`, using the new `posebench/stats.py` (4 new tests; 22/22 pass). Four figures, `fig_rq1_*.png`.
