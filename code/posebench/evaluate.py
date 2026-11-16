@@ -53,6 +53,7 @@ class Evaluator:
                             num_workers=min(4, self.cfg["train"]["workers"]), pin_memory=True)
         model.eval()
         rows, feats = [], []
+        self.last_poses = {"index": [], "R": [], "t": []}  # predicted ego poses of the last run (e.g. for ICP)
         for b in loader:
             b = {k: v.to(self.device, non_blocking=True) for k, v in b.items()}
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.cfg["train"]["amp"]):
@@ -60,6 +61,9 @@ class Evaluator:
             t_e = decode_translation(out["trans"], b["K"], b["box"], b["d_ref"])
             R_e = allo_to_ego(out["R_allo"], t_e)
             err = pose_errors(R_e, t_e, b["R"], b["t"], b["K"], b["obj_idx"], self.full, self.sampled)
+            self.last_poses["index"].append(b["index"].cpu().numpy())
+            self.last_poses["R"].append(R_e.float().cpu().numpy())
+            self.last_poses["t"].append(t_e.float().cpu().numpy())
             oi = b["obj_idx"].cpu().numpy()
             rows.append(pd.DataFrame({
                 "index": b["index"].cpu().numpy(),
@@ -73,6 +77,7 @@ class Evaluator:
             if save_features:
                 feats.append(out["features"].float().cpu().numpy())
         df = pd.concat(rows, ignore_index=True)
+        self.last_poses = {k: np.concatenate(v) for k, v in self.last_poses.items()}
         df["visib_bin"] = pd.cut(df.visib, VISIB_BINS, right=False).astype(str)
         metrics = {
             "overall": recall_table(df).iloc[0].to_dict(),

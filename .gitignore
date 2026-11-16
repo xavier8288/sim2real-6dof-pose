@@ -32,3 +32,4 @@ desktop.ini
 
 # Logs
 *.log
+results/domain_shift/features/

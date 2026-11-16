@@ -1,0 +1,22 @@
+[tlessPbrSO] obj 1: 818 instances
+[tlessPbrSO] obj 4: 619 instances
+[tlessPbrSO] obj 5: 194 instances
+[tlessPbrSO] obj 18: 149 instances
+[tlessPbrSO] obj 20: 245 instances
+[tlessPbrSO] obj 21: 184 instances
+{
+ "n": 2209.0,
+ "AR": 0.7933454051607063,
+ "AR_MSSD": 0.670937075599819,
+ "AR_MSPD": 0.9157537347215936,
+ "ADD(-S)_0.1d": 0.7469443186962427,
+ "re_median_deg": 2.7123827934265137,
+ "te_median_mm": 8.225380897521973
+}
+ obj_id     n    AR  AR_MSSD  AR_MSPD  ADD(-S)_0.1d  re_median_deg  te_median_mm
+      1 818.0 0.746    0.592    0.900         0.721          3.032         8.688
+      4 619.0 0.773    0.614    0.933         0.667          2.490        12.602
+      5 194.0 0.952    0.922    0.982         0.974          2.488         2.996
+     18 149.0 0.907    0.865    0.949         0.859          2.022         4.663
+     20 245.0 0.788    0.698    0.878         0.829          3.441         9.906
+     21 184.0 0.818    0.754    0.882         0.690          2.557         4.060
