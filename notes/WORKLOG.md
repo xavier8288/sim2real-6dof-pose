@@ -4,6 +4,47 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 5–6: Supplementary analyses, ICP study, ONNX/latency, paper outline (2026-11-15 → 11-16)
+
+**Status:** Done, except the ONNX Runtime GPU latency (needs a decision on the onnxruntime build) and the outline decisions D1–D4.
+**Details:** [07_supplementary_analyses.md](07_supplementary_analyses.md) · [08_icp_and_deployment.md](08_icp_and_deployment.md) · [../paper/outline.md](../paper/outline.md)
+
+### Findings
+- **GDRNPP reference** (official single-object weights, our wrapper, GT ROIs, RGB only): real AR 0.793 (PBR) and 0.774 (PBR + real), against our best 0.608. Much better rotation (2.7° vs 13.7°), worse translation (8.2 vs 5.9 mm). Adding real data did not help GDRNPP either.
+- **6- vs 30-object model** (same instances): the 30-object model is −0.104 real AR, worse on every object; synthetic is unchanged. The 6-object numbers are optimistic per object.
+- **Feature-space shift:**
+  - Depth-stream PAD 1.69–1.89 vs RGB 1.22–1.31.
+  - ρ(PAD_depth, gap) = 0.77.
+  - Combined + fine-tuning closes the gap (0.026) but stays separable (PAD 1.77): invariance is not needed for robustness.
+- **ICP** (point-to-point, 20 iterations, 3 seeds):
+  - Real AR +0.050 for clean, +0.034 for combined, +0.036 for combined + fine-tuning; best deployable 0.644. Iterating matters, since k = 1 gives only +0.01.
+  - Basin 5–30°; already-accurate poses degrade, so GDRNPP gets −0.06.
+  - ICP widens the gap (combined + fine-tuning 0.023 → 0.067), because it exploits depth.
+  - Confidence + ICP fitness improves failure-detection AUROC for every model (+0.035 to +0.087, robust).
+- **ONNX:**
+  - The export is exact (AR identical, max rotation difference 0.008°).
+  - The network takes about 5 ms per instance at batch 1 (GPU, or ONNX Runtime CPU, which is 4× faster than PyTorch CPU).
+  - ICP costs about 10× the network.
+
+### Code
+- `gdrnpp/{gdrn_infer.py, download_weights.py}`
+- `analysis/{six_vs_thirty.py, domain_shift.py, icp_study.py}`
+- `posebench/refine/icp.py`, `posebench/export_onnx.py`
+- `tests/test_icp.py`
+
+### Process notes
+- The ICP run took 4.7 h, against my estimate of 1–2 h; that estimate was wrong.
+- The first queued launch never started because of a broken wait loop.
+- The GDRNPP PBR-only latency measured on a shared GPU was discarded.
+
+### Open / next (needs your agreement)
+- ONNX Runtime GPU latency: swap to an onnxruntime-gpu build for CUDA 12 (recommended), add the CUDA 13 runtime, or skip.
+- Outline decisions D1–D4 (RQ renumbering, title, ICP placement, APA).
+- Phase B (verified bibliography) and phase D (drafting): waiting for your go-ahead.
+- Optional: translation-only ICP for GDRNPP (about 15 min GPU). Push to GitHub.
+
+---
+
 ## Day 5: RQ2 complete (2026-11-15)
 
 **Status:** Done. Batches 04a and 04b ran all 96 runs (exit code 0, 09:59–16:59). Recalibration prep and the full analysis are done.

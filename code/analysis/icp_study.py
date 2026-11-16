@@ -279,6 +279,52 @@ class ICPAnalysis:
                                  "AUROC_icp_neg_rmse": auroc(-np.nan_to_num(d.rmse.to_numpy(), nan=1e6), y)})
         return pd.DataFrame(rows)
 
+    def failure_detection_tests(self, n_boot: int = 1000) -> pd.DataFrame:
+        """H4 test (real, crop, tau = 0.2d): AUROC(score) - AUROC(network confidence), averaged over seeds, with a
+        paired image-level bootstrap (same draws for all scores and seeds). Scores: ICP fitness and a rank-average of
+        fitness and network confidence. Holm correction over the whole family."""
+        from scipy.stats import rankdata
+        rows, kmax = [], max(CFG.report_iters)
+        for g in GROUPS:
+            if (g, "real") not in self.data:
+                continue
+            df = self.data[(g, "real")]
+            for k in (0, kmax):
+                per_seed = []
+                for r in GROUPS[g]:
+                    conf = pd.read_csv(RUNS / r / "per_instance.csv").sort_values("index")
+                    d = df[(df.run == r) & (df.variant == "crop") & (df.k == k)].sort_values("index")
+                    assert np.array_equal(conf["index"].to_numpy(), d["index"].to_numpy())
+                    c, f = conf.confidence.to_numpy(), d.fitness.to_numpy()
+                    combo = (rankdata(c) + rankdata(f)) / (2 * len(c))
+                    per_seed.append((correct_label(d.mssd.to_numpy(), d.diameter.to_numpy(), 0.2), c, f, combo))
+                idx = df[(df.run == GROUPS[g][0]) & (df.variant == "crop") & (df.k == k)].sort_values("index")["index"]
+                boot = ClusterBootstrap(cluster_ids(self.clusters["real"][idx.to_numpy()]), n_boot=n_boot, seed=0)
+
+                def deltas(sel=None):
+                    out = np.zeros(2)
+                    for y, c, f, combo in per_seed:
+                        if sel is not None:
+                            y, c, f, combo = y[sel], c[sel], f[sel], combo[sel]
+                        a0 = auroc(c, y)
+                        out += np.array([auroc(f, y) - a0, auroc(combo, y) - a0])
+                    return out / len(per_seed)
+
+                point = deltas()
+                reps = np.stack([deltas(ii) for ii in boot.index_replicates()])
+                for j, name in enumerate(["icp_fitness", "rank_avg_conf_fitness"]):
+                    rr = reps[:, j]
+                    p = min(1.0, 2 * min((rr <= 0).mean(), (rr >= 0).mean()) + 1 / n_boot)
+                    seeds_better = sum(int(auroc((f if j == 0 else combo), y) > auroc(c, y)) for y, c, f, combo in per_seed)
+                    rows.append({"group": g, "k": k, "score": name,
+                                 "AUROC_conf": float(np.mean([auroc(c, y) for y, c, _, _ in per_seed])),
+                                 "dAUROC_vs_conf": point[j], "ci_low": np.quantile(rr, 0.025),
+                                 "ci_high": np.quantile(rr, 0.975), "p_boot": p, "seeds_better": seeds_better,
+                                 "n_seeds": len(per_seed)})
+        out = pd.DataFrame(rows)
+        out["p_holm"] = holm(out.p_boot.to_numpy())
+        return out
+
     def fig_ar_vs_k(self, summ: pd.DataFrame) -> None:
         doms = [d for d in DOMAINS if (summ.domain == d).any()]
         fig, axes = plt.subplots(1, len(doms), figsize=(5.2 * len(doms), 4.0), sharey=True, squeeze=False)
@@ -299,7 +345,7 @@ class ICPAnalysis:
         h.append(plt.Line2D([], [], color=INK_2, ls="--"))
         l.append("dashed: oracle GT-mask scene points")
         fig.legend(h, l, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.12))
-        fig.suptitle("Iterative point-to-point ICP on crop depth: AR vs iterations (seed mean)", x=0.01, ha="left",
+        fig.suptitle("Iterative point-to-point ICP: AR vs iterations (seed mean; solid = crop depth, dashed = oracle)", x=0.01, ha="left",
                      fontweight="bold")
         fig.savefig(FINAL_DIR / "results" / "figures" / "fig_icp_ar_vs_k.png")
         plt.close(fig)
@@ -309,7 +355,8 @@ class ICPAnalysis:
         OUT.mkdir(parents=True, exist_ok=True)
         summ, tests, gap, bins, fd = self.summary(), self.tests(), self.gap(), self.by_initial_error(), \
             self.failure_detection()
-        for n, df in [("summary", summ), ("tests_vs_k0", tests), ("gap", gap), ("by_initial_error", bins),
+        fdt = self.failure_detection_tests()
+        for n, df in [("failure_detection_tests", fdt), ("summary", summ), ("tests_vs_k0", tests), ("gap", gap), ("by_initial_error", bins),
                       ("failure_detection", fd)]:
             df.to_csv(OUT / f"{n}.csv", index=False, float_format="%.5g")
         self.fig_ar_vs_k(summ)
@@ -323,6 +370,8 @@ class ICPAnalysis:
         print("\nFailure detection (real, tau=0.2d), mean over seeds\n",
               fd.groupby(["group", "variant", "k"])[["base_rate", "AUROC_network_conf", "AUROC_icp_fitness",
                                                      "AUROC_icp_neg_rmse"]].mean().round(3).to_string())
+        print("\nFailure-detection tests (real, crop, tau=0.2d): dAUROC vs network confidence, paired image bootstrap\n",
+              fdt.round(4).to_string(index=False))
         print("\nms per instance (20 iterations)\n", summ.groupby(["group", "variant"]).ms_per_instance_20it_batched16.mean()
               .round(1).to_string())
 

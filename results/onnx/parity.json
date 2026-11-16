@@ -1,0 +1,37 @@
+{
+ "run": "rq3_combined_s0",
+ "n_instances": 2209,
+ "torch_fp32": {
+  "AR": 0.5630149388863739,
+  "dAR_vs_torch_fp32": 0.0,
+  "rot_diff_deg_median": 0.0,
+  "rot_diff_deg_p99": 0.0,
+  "max_rot_diff_deg": 0.0,
+  "trans_diff_mm_median": 0.0,
+  "trans_diff_mm_p99": 0.0,
+  "max_trans_diff_mm": 0.0,
+  "max_abs_conf_diff": 0.0
+ },
+ "torch_bf16": {
+  "AR": 0.5632412856496152,
+  "dAR_vs_torch_fp32": 0.00022634676324129188,
+  "rot_diff_deg_median": 0.2601963433216963,
+  "rot_diff_deg_p99": 4.331474672834152,
+  "max_rot_diff_deg": 62.427488358174564,
+  "trans_diff_mm_median": 0.08834988944025836,
+  "trans_diff_mm_p99": 1.1955917474913105,
+  "max_trans_diff_mm": 7.379166370963982,
+  "max_abs_conf_diff": 0.04038357734680176
+ },
+ "cpu": {
+  "AR": 0.5630149388863739,
+  "dAR_vs_torch_fp32": 0.0,
+  "rot_diff_deg_median": 4.944853433448932e-05,
+  "rot_diff_deg_p99": 0.0011266804111219263,
+  "max_rot_diff_deg": 0.007845310786659742,
+  "trans_diff_mm_median": 1.1444091796875e-05,
+  "trans_diff_mm_p99": 0.0001837385144770413,
+  "max_trans_diff_mm": 0.0013515015351321681,
+  "max_abs_conf_diff": 6.794929504394531e-06
+ }
+}
