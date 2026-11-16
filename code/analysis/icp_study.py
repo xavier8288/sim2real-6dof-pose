@@ -20,6 +20,7 @@ import argparse
 import itertools
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -77,6 +78,7 @@ class Prep:
             p = ds.object_model(o).points
             self.model_pts[o] = p[rng.choice(len(p), min(CFG.max_model, len(p)), replace=False)]
         self.refiner = BatchedICPRefiner(CFG, self.dev)
+        self.refiner_t = BatchedICPRefiner(replace(CFG, translation_only=True), self.dev)
 
     def poses(self, run: str, dom: str) -> dict:
         if is_gdrnpp(run):
@@ -92,8 +94,9 @@ class Prep:
         ev.run(model, DOMAINS[dom])
         return ev.last_poses
 
-    def run(self, run: str, dom: str) -> None:
-        dst = RAW / f"{run}_{dom}.csv.gz"
+    def run(self, run: str, dom: str, tonly: bool = False) -> None:
+        """tonly: translation-only ICP (rotation kept from the network); written to *_tonly.csv.gz."""
+        dst = RAW / f"{run}_{dom}{'_tonly' if tonly else ''}.csv.gz"
         if dst.is_file():
             return
         cache = resolve(DOMAINS[dom])
@@ -140,7 +143,7 @@ class Prep:
                 S, Sval = padded(scenes[v])
                 torch.cuda.synchronize()
                 t_start = time.perf_counter()
-                out = self.refiner.refine(T(R0[ii]), T(t0[ii]), S, Sval, M, Mval, T(meta["K"][ii]),
+                out = (self.refiner_t if tonly else self.refiner).refine(T(R0[ii]), T(t0[ii]), S, Sval, M, Mval, T(meta["K"][ii]),
                                           T(meta["box"][ii]), torch.as_tensor(diams, dtype=torch.float32, device=dev))
                 torch.cuda.synchronize()
                 secs[v] += time.perf_counter() - t_start
@@ -376,11 +379,61 @@ class ICPAnalysis:
               .round(1).to_string())
 
 
+TONLY_GROUPS = ("gdrnpp_pbr", "gdrnpp_real")
+
+
+def tonly_analysis(an: "ICPAnalysis") -> pd.DataFrame:
+    """Translation-only vs full ICP vs network-only (real, per group). Paired tests on per-instance AR with the same
+    image-level bootstrap/Wilcoxon protocol; Holm over the family (2 comparisons x 2 variants x groups)."""
+    rows, dom = [], "real"
+    boot = ClusterBootstrap(an.clusters[dom], an.n_boot, seed=3)
+    b = an.base[dom].set_index("index")
+    kmax = max(CFG.report_iters)
+    for g in TONLY_GROUPS:
+        for r in GROUPS[g]:
+            f = RAW / f"{r}_{dom}_tonly.csv.gz"
+            if not f.is_file() or (g, dom) not in an.data:
+                continue
+            t = pd.read_csv(f)
+            t["diameter"], t["img_w"] = b.diameter.loc[t["index"]].to_numpy(), b.img_w.loc[t["index"]].to_numpy()
+            t["s"] = instance_ar(t)
+            full = an.data[(g, dom)]
+            full = full[full.run == r]
+            for v in CFG.variants:
+                get = lambda d, k: d[(d.variant == v) & (d.k == k)].sort_values("index")  # noqa: E731
+                s0, sf, st = get(full, 0), get(full, kmax), get(t, kmax)
+                for k in CFG.report_iters:
+                    d = get(t, k)
+                    rows.append({"group": g, "variant": v, "k": k, "method": "translation_only", "AR": d.s.mean(),
+                                 "AR_MSSD": None, "re_median": d.re.median(), "te_median": d.te.median()})
+                for name, a_, b_ in [("tonly_k20_vs_k0", st, s0), ("tonly_k20_vs_full_k20", st, sf)]:
+                    pr = paired_compare(a_.s.to_numpy(), b_.s.to_numpy(), an.clusters[dom], boot)
+                    rows.append({"group": g, "variant": v, "k": kmax, "method": name, "AR": pr.mean_diff,
+                                 "ci_low": pr.ci_low, "ci_high": pr.ci_high, "p_wilcoxon": pr.p_wilcoxon, "r_rb": pr.r_rb})
+    out = pd.DataFrame(rows)
+    if "p_wilcoxon" in out:
+        m = out.p_wilcoxon.notna()
+        out.loc[m, "p_holm"] = holm(out.loc[m, "p_wilcoxon"].to_numpy())
+    return out
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--prep", action="store_true", help="run network inference + ICP (GPU) for missing raw files")
     p.add_argument("--only", nargs="*", default=None, help="restrict prep to these groups")
+    p.add_argument("--tonly", action="store_true", help="translation-only ICP for TONLY_GROUPS (real) + its analysis")
     a = p.parse_args()
+    if a.tonly:
+        prep = Prep()
+        for g in TONLY_GROUPS:
+            for r in GROUPS[g]:
+                prep.run(r, "real", tonly=True)
+        an = ICPAnalysis()
+        res = tonly_analysis(an)
+        res.to_csv(OUT / "translation_only.csv", index=False, float_format="%.5g")
+        pd.set_option("display.width", 220)
+        print(res.round(4).to_string(index=False))
+        return
     if a.prep:
         prep = Prep()
         for g, runs in GROUPS.items():

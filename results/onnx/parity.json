@@ -33,5 +33,16 @@
   "trans_diff_mm_p99": 0.0001837385144770413,
   "max_trans_diff_mm": 0.0013515015351321681,
   "max_abs_conf_diff": 6.794929504394531e-06
+ },
+ "cuda": {
+  "AR": 0.562833861475781,
+  "dAR_vs_torch_fp32": -0.00018107741059292248,
+  "rot_diff_deg_median": 0.019548840293932748,
+  "rot_diff_deg_p99": 0.3128744414842133,
+  "max_rot_diff_deg": 1.5541921527712517,
+  "trans_diff_mm_median": 0.00630915524320901,
+  "trans_diff_mm_p99": 0.0682932521874712,
+  "max_trans_diff_mm": 0.3334614058171216,
+  "max_abs_conf_diff": 0.0028100013732910156
  }
 }

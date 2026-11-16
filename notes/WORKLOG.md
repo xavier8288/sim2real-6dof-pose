@@ -4,6 +4,45 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 6: Translation-only ICP, ONNX Runtime GPU, outline decisions, verified bibliography (2026-11-16)
+
+**Status:** Done. Phase D (drafting) is waiting for your go-ahead.
+**Details:** [08_icp_and_deployment.md](08_icp_and_deployment.md) · [../paper/references.md](../paper/references.md) · [../paper/outline.md](../paper/outline.md)
+
+### Decisions (author, 2026-11-16)
+- Translation-only ICP for GDRNPP first, then the ONNX Runtime fix by switching to a CUDA 12 build.
+- Outline:
+  - D1: renumber the RQs to loss → sensor noise → few-shot.
+  - Title option 1.
+  - D3: keep ICP in Results.
+  - D4: APA 7.
+- Start B, the bibliography.
+
+### Findings
+- **Translation-only ICP for GDRNPP:** keeping its rotation removes most of the full-ICP damage (+0.050 vs full ICP), and the median translation error roughly halves (8.2 → 4.7 mm).
+  - On crop depth there is still no net AR gain (−0.011 PBR; −0.003 n.s.).
+  - With ground-truth-mask segmentation, AR rises robustly by +0.018 to +0.022. The best real AR in the study is 0.811.
+  - Lesson: refine only the weak axis, and only on segmented depth.
+- **ONNX Runtime CUDA:**
+  - onnxruntime-gpu 1.31.1 → 1.22.0 in the project venv (now pinned in `code/requirements.txt`).
+  - Parity: AR 0.5628 vs 0.5630.
+  - Batch-1 latency 2.7 ms, the fastest backend; ICP at k = 20 is about 17× that.
+  - PyTorch GPU batch-1 latency varies about ±50% between runs (laptop clocks).
+- **Bibliography:** 48 APA 7 entries in `paper/references.md`, 42 of them scholarly. Each was verified via DOI/publisher, CVF/PMLR/JMLR/NeurIPS or arXiv pages.
+  - Long author lists were copied from the arXiv pages.
+  - Fields that could not be confirmed were left out and are listed in the verification log.
+  - A citation map assigns each source to its paper section.
+
+### Code
+- `posebench/refine/icp.py` (`translation_only`); `analysis/icp_study.py` (`--tonly`, `tonly_analysis`).
+
+### Open / next (needs your agreement)
+- Phase D: draft `paper.md` section by section, following the outline.
+- Optional: check the few unconfirmed bibliography fields against the DOI pages yourself, or accept them as omitted.
+- Push to GitHub.
+
+---
+
 ## Day 5–6: Supplementary analyses, ICP study, ONNX/latency, paper outline (2026-11-15 → 11-16)
 
 **Status:** Done, except the ONNX Runtime GPU latency (needs a decision on the onnxruntime build) and the outline decisions D1–D4.

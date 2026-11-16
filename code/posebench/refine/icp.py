@@ -36,6 +36,7 @@ class ICPConfig:
     max_model: int = 3000
     out_size: int = 128
     variants: tuple[str, ...] = field(default=("crop", "oracle"))
+    translation_only: bool = False  # keep R fixed; update t by the trimmed mean residual (BatchedICPRefiner only)
 
     def tau(self, k: int) -> float:
         """Trimming threshold (x diameter) used in iteration k = 1, 2, ..."""
@@ -133,7 +134,12 @@ class BatchedICPRefiner:
             n_pairs = keep.sum(1).float()
             ok = (n_pairs >= cfg.min_pairs) & (vis.sum(1) >= cfg.min_pairs)
             A = torch.gather(P, 1, nn[..., None].expand(-1, -1, 3))
-            dR, dt = kabsch_weighted(A, S, keep.float())
+            if cfg.translation_only:
+                w = keep.float()[..., None]
+                dt = ((S - A) * w).sum(1) / w.sum(1).clamp_min(1.0)
+                dR = torch.eye(3, device=R.device).expand(len(R), 3, 3).contiguous()
+            else:
+                dR, dt = kabsch_weighted(A, S, keep.float())
             eye = torch.eye(3, device=R.device).expand_as(dR)
             dR = torch.where(ok[:, None, None], dR, eye)
             dt = torch.where(ok[:, None], dt, torch.zeros_like(dt))

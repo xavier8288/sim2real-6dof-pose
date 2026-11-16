@@ -1,0 +1,45 @@
+  gdrnpp_tlessPbrSO real: 640/2209
+  gdrnpp_tlessPbrSO real: 1280/2209
+  gdrnpp_tlessPbrSO real: 1920/2209
+done gdrnpp_tlessPbrSO real: crop 79.0 ms/inst, oracle 79.4 ms/inst
+  gdrnpp_tlessSO real: 640/2209
+  gdrnpp_tlessSO real: 1280/2209
+  gdrnpp_tlessSO real: 1920/2209
+done gdrnpp_tlessSO real: crop 47.3 ms/inst, oracle 47.6 ms/inst
+      group variant  k                method      AR  AR_MSSD  re_median  te_median  ci_low  ci_high  p_wilcoxon    r_rb  p_holm
+ gdrnpp_pbr    crop  0      translation_only  0.7933      NaN     2.7124     8.2254     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop  1      translation_only  0.7946      NaN     2.7124     6.4331     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop  2      translation_only  0.7887      NaN     2.7124     5.7144     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop  3      translation_only  0.7870      NaN     2.7124     5.3695     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop  5      translation_only  0.7864      NaN     2.7124     5.0791     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop 10      translation_only  0.7855      NaN     2.7124     4.8171     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop 20      translation_only  0.7825      NaN     2.7124     4.7335     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr    crop 20       tonly_k20_vs_k0 -0.0108      NaN        NaN        NaN -0.0140  -0.0076      0.0000 -0.3763  0.0000
+ gdrnpp_pbr    crop 20 tonly_k20_vs_full_k20  0.0498      NaN        NaN        NaN  0.0461   0.0536      0.0000  0.7891  0.0000
+ gdrnpp_pbr  oracle  0      translation_only  0.7933      NaN     2.7124     8.2254     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle  1      translation_only  0.8095      NaN     2.7124     5.8256     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle  2      translation_only  0.8144      NaN     2.7124     4.7409     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle  3      translation_only  0.8159      NaN     2.7124     4.2618     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle  5      translation_only  0.8151      NaN     2.7124     3.9994     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle 10      translation_only  0.8132      NaN     2.7124     3.8724     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle 20      translation_only  0.8109      NaN     2.7124     3.8668     NaN      NaN         NaN     NaN     NaN
+ gdrnpp_pbr  oracle 20       tonly_k20_vs_k0  0.0175      NaN        NaN        NaN  0.0145   0.0205      0.0000  0.3315  0.0000
+ gdrnpp_pbr  oracle 20 tonly_k20_vs_full_k20  0.0332      NaN        NaN        NaN  0.0289   0.0373      0.0000  0.4064  0.0000
+gdrnpp_real    crop  0      translation_only  0.7740      NaN     2.7610     9.9704     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop  1      translation_only  0.7765      NaN     2.7610     7.9197     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop  2      translation_only  0.7736      NaN     2.7610     6.9460     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop  3      translation_only  0.7731      NaN     2.7610     6.3702     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop  5      translation_only  0.7734      NaN     2.7610     5.8612     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop 10      translation_only  0.7731      NaN     2.7610     5.2751     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop 20      translation_only  0.7710      NaN     2.7610     5.1432     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real    crop 20       tonly_k20_vs_k0 -0.0029      NaN        NaN        NaN -0.0059   0.0003      0.0906 -0.0804  0.0906
+gdrnpp_real    crop 20 tonly_k20_vs_full_k20  0.0500      NaN        NaN        NaN  0.0459   0.0541      0.0000  0.6946  0.0000
+gdrnpp_real  oracle  0      translation_only  0.7740      NaN     2.7610     9.9704     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle  1      translation_only  0.7895      NaN     2.7610     7.5174     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle  2      translation_only  0.7949      NaN     2.7610     6.0974     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle  3      translation_only  0.7969      NaN     2.7610     5.3903     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle  5      translation_only  0.7982      NaN     2.7610     4.7206     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle 10      translation_only  0.7970      NaN     2.7610     4.4120     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle 20      translation_only  0.7959      NaN     2.7610     4.3435     NaN      NaN         NaN     NaN     NaN
+gdrnpp_real  oracle 20       tonly_k20_vs_k0  0.0219      NaN        NaN        NaN  0.0190   0.0247      0.0000  0.5724  0.0000
+gdrnpp_real  oracle 20 tonly_k20_vs_full_k20  0.0324      NaN        NaN        NaN  0.0287   0.0366      0.0000  0.4009  0.0000

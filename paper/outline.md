@@ -2,7 +2,7 @@
 
 Status: outline only. The prose is not drafted yet. All numbers below come from `notes/03`–`07` and `results/`. ICP and latency results are final (`notes/08`). ONNX Runtime GPU latency is pending the author's decision.
 
-## Working title (pick one)
+## Working title (chosen: option 1)
 1. *Where Does the Sim-to-Real Gap Live? Decomposing Loss, Sensor and Data Effects in RGB-D 6DoF Pose Estimation*
 2. *Simulated Sensor Noise Is Worth More Than Real Labels: A Controlled Study of Sim-to-Real Transfer for Industrial 6DoF Pose Estimation*
 3. *Task Difficulty versus Domain Shift: An Ablation Study of Synthetic-to-Real RGB-D Pose Estimation on T-LESS*
@@ -164,10 +164,9 @@ Candidates are listed only as search leads. **None goes into the paper until ver
 
 That is about 40 candidates, about 30 of them scholarly, which leaves a margin over the 30/15 requirement.
 
-## Open decisions for the author
-- **D1. RQ numbering.** The proposal has RQ2 = few-shot and RQ3 = noise, but the story reads loss → noise → few-shot.
-  - Recommendation: renumber in the paper (RQ2 = sensor noise, RQ3 = few-shot) and note the change from the proposal in one line.
-  - Alternative: keep the numbering and present the results in the order RQ1, RQ3, RQ2.
-- **D2. Title.** Pick one of the three above, or none.
-- **D3. Placement of the ICP study.** As Results 4.6 (current plan), or as an "extension" subsection in the Discussion. The rubric rewards a clear storyline; ICP supports the "post-hoc fixes don't close the gap" point, so I recommend keeping it in Results.
-- **D4. Citation style.** APA 7, as the requirement suggests.
+## Decisions (agreed 2026-11-16)
+- **D1, RQ numbering:** renumber in the paper. RQ1 = loss, **RQ2 = depth-sensor noise**, **RQ3 = few-shot real data**. One sentence in Section 1.4 notes the change from the proposal's order.
+  - Code, notes and result folders keep the original names (`rq2/` = few-shot, `rq3/` = noise). The paper text and figure captions must use the new numbering.
+- **D2, title:** *Where Does the Sim-to-Real Gap Live? Decomposing Loss, Sensor and Data Effects in RGB-D 6DoF Pose Estimation*
+- **D3, ICP placement:** keep it in Results (4.6).
+- **D4, citation style:** APA 7; the bibliography is `paper/references.md`.

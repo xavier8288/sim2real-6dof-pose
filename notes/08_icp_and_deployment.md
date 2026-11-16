@@ -61,7 +61,7 @@
    - This explains GDRNPP: 80% of its instances start below 5°, so ICP mostly perturbs good poses.
 3. **H2, translation first, is supported for GDRNPP but not for our network.**
    - GDRNPP: median translation error improves from 8.2 to 5.1 mm, but rotation worsens from 2.7° to 4.7°. AR_MSSD is unchanged (0.671 → 0.665) and AR_MSPD falls.
-   - The depth fixes GDRNPP's weak axis but corrupts its strong one. A translation-only refinement would plausibly help GDRNPP. **Not tested.**
+   - The depth fixes GDRNPP's weak axis but corrupts its strong one. Translation-only refinement was then tested; see the follow-up below.
    - Our network: rotation improves more than translation (combined 13.7° → 8.7°, 5.9 → 5.1 mm), because its errors lie inside the 5–30° basin.
    - The concavity prediction is refuted: there is no saturation by k = 20.
 4. **H3 is supported: ICP *widens* the sim-to-real gap.**
@@ -89,7 +89,28 @@
      - Best real AUROC: combined + fine-tuning with the combined score, about 0.935.
      - The two signals are complementary: appearance-based confidence and geometric consistency with the observed depth.
    - GDRNPP: fitness raises AUROC by +0.15 to +0.24 over its mean predicted visible-mask probability. That baseline is a proxy, not a trained confidence, so the comparison is descriptive.
-6. **Cost:** about 44–51 ms per instance for 20 iterations (batched 16 on the GPU, 3,000 model points). That is about 10× the network's own latency (Part 2).
+6. **Cost:** about 44–51 ms per instance for 20 iterations (batched 16 on the GPU, 3,000 model points). That is about 15–20× the network's batch-1 latency, and more than 100× its batched per-instance cost (Part 2).
+
+### Follow-up: translation-only ICP for GDRNPP (agreed 2026-11-16)
+**Setup:**
+- Same ICP, but the network's rotation is kept and only translation is updated, by the trimmed mean residual (`ICPConfig.translation_only`).
+- Run on GDRNPP real data only.
+- Outputs: `results/icp/raw/*_tonly.csv.gz`, `results/icp/translation_only.csv`.
+- Paired image-level bootstrap and Wilcoxon, Holm correction over 8 tests.
+
+| GDRNPP set | Variant | k = 0 | Translation-only, k = 1 | Translation-only, k = 20 | Full ICP, k = 20 | Median translation error, k = 0 → 20 (translation-only) |
+|---|---|---|---|---|---|---|
+| PBR | crop | 0.793 | 0.795 | 0.783 (−0.011 [−0.014, −0.008]) | 0.733 | 8.2 → 4.7 mm |
+| PBR | oracle | 0.793 | 0.809 | **0.811** (+0.018 [0.015, 0.021]) | 0.778 | 8.2 → 3.9 mm |
+| PBR + real | crop | 0.774 | 0.777 | 0.771 (−0.003, n.s.) | 0.721 | 10.0 → 5.1 mm |
+| PBR + real | oracle | 0.774 | 0.789 | **0.796** (+0.022 [0.019, 0.025]) | 0.764 | 10.0 → 4.3 mm |
+
+- **Keeping GDRNPP's rotation removes most of the damage.** Translation-only beats full ICP by +0.050 (crop) and +0.033 (oracle), p_Holm < 1e-4.
+- **Translation does improve:** the median translation error roughly halves, 8.2 → 4.7 mm with the crop depth.
+- **Crop depth still gives no net AR gain**: −0.011 (PBR) and −0.003 (n.s., PBR + real). Background points inside the depth window bias the mean residual, enough to push some instances over the MSSD/MSPD thresholds even though the median improves.
+- **With clutter removed** (the ground-truth visible mask), translation-only refinement gives a robust **+0.018 to +0.022 AR**. The highest real AR in the study is GDRNPP-PBR + oracle translation-only refinement, at 0.811.
+- **Conclusion:** depth helps an accurate RGB method only on its weak axis (translation along the optical axis), and only with object-level segmentation. The practical recipe is "trust the network's rotation, refine translation on segmented depth". This is consistent with H2 (translation first) and H3 (clutter limits ICP).
+- **Limitations:** one model per set; ground-truth-mask segmentation is an upper bound, since a real system would need a predicted mask (GDRNPP predicts one, but it was not used here).
 
 ### Implications for the paper
 - ICP is a useful but **domain-sensitive** refinement. It improves accuracy for poses inside its 5–30° basin, harms already-accurate poses, and *does not close* the sim-to-real gap. It widens the gap, because it relies on the very depth signal that differs most between the domains.
@@ -99,7 +120,6 @@
   - Fixed threshold schedule, with no per-object tuning.
   - Crop-only scene points (no full-frame segmentation).
   - GDRNPP is 1 model per set.
-  - Translation-only refinement for GDRNPP was not tested.
 
 ## Part 2: ONNX export and latency
 **Code:** `code/posebench/export_onnx.py`
@@ -121,21 +141,25 @@ The export is exact. bf16 changes no conclusion; a few borderline instances flip
 
 **Latency:**
 - Median wall-clock per batch, host inputs to host outputs (including copies). Laptop RTX 3500 Ada, idle GPU.
-- torch 2.6.0+cu124, onnxruntime-gpu 1.31.1.
+- torch 2.6.0+cu124, onnxruntime-gpu **1.22.0**. It was switched from 1.31.1 by agreement; 1.31 needs CUDA 13, and 1.22 uses torch's CUDA 12.4 libraries.
 - PyTorch "fp32" on the GPU uses cuDNN's default TF32 convolutions.
+- Run 2 (2026-11-16) is shown. Run 1 (2026-11-16 00:20, without ONNX Runtime CUDA) gave PyTorch GPU batch-1 latency 4.8 ms vs 7.7 ms here. Batch-1 GPU latency varies about ±50% between runs (laptop clocks), so only differences of ≥ 2× should be interpreted.
 
 | Backend | Batch 1 | Batch 16 (per instance) | Batch 64 (per instance) |
 |---|---|---|---|
-| PyTorch GPU fp32/TF32 | 4.8 ms | 6.5 ms (0.41) | 17.4 ms (0.27) |
-| PyTorch GPU bf16 | 8.6 ms | 10.5 ms (0.66) | 12.7 ms (0.20) |
-| ONNX Runtime CPU fp32 | **5.3 ms** | 48.9 ms (3.06) | — |
-| PyTorch CPU fp32 | 21.5 ms | 99.8 ms (6.24) | — |
+| ONNX Runtime CUDA fp32 | **2.7 ms** | 5.5 ms (0.35) | 16.3 ms (0.26) |
+| PyTorch GPU fp32/TF32 | 7.7 ms (run 1: 4.8) | 7.6 ms (0.48) | 17.1 ms (0.27) |
+| PyTorch GPU bf16 | 9.1 ms | 9.6 ms (0.60) | 13.0 ms (0.20) |
+| ONNX Runtime CPU fp32 | 5.5 ms | 52.0 ms (3.25) | — |
+| PyTorch CPU fp32 | 22.0 ms | 100.9 ms (6.31) | — |
+
+**ONNX Runtime CUDA parity** (full real test set): AR 0.5628 vs 0.5630 fp32. Median rotation difference 0.02°, p99 0.31°, max 1.6°, consistent with TF32 math.
 
 Input preparation from a cached crop: 0.67 ms per instance (single thread; crop extraction from the full frame excluded).
 
-- **The network is cheap:** about 5 ms per instance at batch 1, on either the GPU or ONNX Runtime CPU. ONNX Runtime CPU is 4× faster than PyTorch CPU.
+- **The network is cheap:** 2.7 ms per instance at batch 1 with ONNX Runtime CUDA, and 5.5 ms on ONNX Runtime CPU, which is 4× faster than PyTorch CPU. Batched, it takes 0.2–0.3 ms per instance.
   - bf16 is slower at batch 1 (autocast overhead) and pays off only at batch 64.
-- **ICP dominates the end-to-end cost:** 20 iterations cost about 45–50 ms per instance batched, about 10× the network. Per the ICP curve, k = 5 gets about half of the k = 20 gain for about a quarter of the cost. That is the natural operating point to state for deployment.
+- **ICP dominates the end-to-end cost:** 20 iterations cost about 45–50 ms per instance batched: about 17× the network at batch 1 (ONNX Runtime CUDA, 2.7 ms), and more than 100× its batched cost. Per the ICP curve, k = 5 gets about half of the k = 20 gain for about a quarter of the cost. That is the natural operating point to state for deployment.
 - **Not measured:**
-  - ONNX Runtime CUDA and TensorRT. The installed onnxruntime-gpu 1.31 requires CUDA 13, and the venv only has the CUDA 12.4 runtime that comes with torch. The fix needs the author's agreement.
+  - TensorRT: its libraries are not installed, and installing them was not pursued.
   - GDRNPP's own latency (13.7 ms per instance at batch 32) comes from `07_supplementary_analyses.md`, measured with the same idle-GPU protocol, but it is not batch-matched.
