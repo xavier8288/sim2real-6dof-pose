@@ -6,7 +6,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ## Day 8–10: Phase D drafting, Sections 1–3, Fig. 1, Appendix B (2026-11-20)
 
-**Status:** Sections 1–5 drafted. Next: the agreed whole-paper trimming pass, then the abstract and Appendix A.
+**Status:** Abstract, Sections 1–5 and Appendices A–B drafted. Trimming was deferred by the author (2026-11-20).
 **Details:** [../paper/sections/](../paper/sections/) · [../paper/references.md](../paper/references.md)
 
 ### Decisions (author, 2026-11-20)
@@ -17,13 +17,16 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 - Do not trim §1.3.
 
 ### Done
-- `01_introduction.md`, `02_methods.md`, `03_data.md`, `04_results.md` (Tables 3–5, Figs. 3–8), `05_discussion.md`, `appendix_b_hyperparameters.md`.
+- `01_introduction.md`, `02_methods.md`, `03_data.md`, `04_results.md` (Tables 3–5, Figs. 3–8), `05_discussion.md`, `00_abstract.md`, `appendix_a_ai_use.md` (the AI tool is cited as Anthropic, 2026), `appendix_b_hyperparameters.md`.
 - Four verified references added (52 entries, 46 scholarly):
   - Gorschlüter et al. (2022) and Bogue (2023) for the industrial motivation;
   - Kleeberger et al. (2019) for the cost of real 6D annotation;
   - Drost et al. (2017) for ITODD in §3.2.
 - Fig. 1 pipeline diagram: `code/analysis/fig_pipeline.py` → `results/figures/fig_pipeline.png`. It marks where each RQ intervenes.
 - Tables renumbered by order of appearance: Table 1 = depth artefacts (§2.3), Table 2 = data splits (§3.1).
+
+- Correction in §5.1: a pilot result was compared like-for-like. Seed-0 AR is 0.356 on uncluttered real frames vs 0.362 on the test set; the earlier note compared it with the 3-seed mean of 0.391. Conclusion unchanged: clutter does not drive the accuracy gap.
+- Unit tests: 32/32 pass.
 
 ### Open
 - Prose length (excluding tables, headings and captions):

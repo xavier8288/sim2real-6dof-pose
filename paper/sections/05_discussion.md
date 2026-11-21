@@ -5,7 +5,9 @@
 The three levers act on three different parts of the gap, as the factorisation in Section 1.2 predicts.
 - **The loss acts on conditional ambiguity.** It raises AR in both domains by the same amount and leaves the absolute gap unchanged (Section 4.2). Its effect is concentrated on symmetric objects, where p(R | x) is multimodal.
 - **Sensor simulation acts on covariate shift.** It removes about 70% of the gap.
-- **Real labels and recalibration act on what remains.** Most of what remains is a difference in deployment conditions: clutter and base rate.
+- **Real labels and recalibration act on what remains.**
+  - For accuracy, the remainder is largely sensor-related, which is why the value of real frames shrinks once the sensor is simulated. Clutter is not the main driver: in a pilot, the clean model (seed 0) scored no better on uncluttered real frames (0.356 AR) than on the cluttered test set (0.362), although the two sets have different object mixes.
+  - For confidence, the remainder is a difference in deployment conditions. Clutter changes the base rate of success, and a calibration map inherits the base rate of the data it is fitted on.
 
 Three independent lines of evidence place the covariate shift in low-level depth statistics, specifically spatial resolution.
 1. Low-resolution injection alone accounts for the whole accuracy gain of the combined model.

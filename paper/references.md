@@ -6,11 +6,13 @@
 - Fields that could not be confirmed are **left out** rather than guessed; see the verification log.
 - Nothing enters `paper.md` unless it appears here. Any other claim that needs a source stays `[Citation Needed]`.
 
-**Count:** 52 entries. **46 are scholarly** (peer-reviewed journal or conference papers, plus 1 arXiv-only technical report). 6 are software or dataset sources. The requirement is at least 30 sources, at least 15 of them scholarly.
+**Count:** 53 entries. **46 are scholarly** (peer-reviewed journal or conference papers, plus 1 arXiv-only technical report). 7 are software, dataset or AI-tool sources. The requirement is at least 30 sources, at least 15 of them scholarly.
 
 ---
 
 ## Reference list
+
+Anthropic. (2026). *Claude* (Opus 5.5 version) [Large language model]. https://www.anthropic.com/claude
 
 Ben-David, S., Blitzer, J., Crammer, K., Kulesza, A., Pereira, F., & Vaughan, J. W. (2010). A theory of learning from different domains. *Machine Learning, 79*, 151–175. https://doi.org/10.1007/s10994-009-5152-4
 
