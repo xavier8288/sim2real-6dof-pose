@@ -6,7 +6,7 @@
 - Fields that could not be confirmed are **left out** rather than guessed; see the verification log.
 - Nothing enters `paper.md` unless it appears here. Any other claim that needs a source stays `[Citation Needed]`.
 
-**Count:** 48 entries. **42 are scholarly** (peer-reviewed journal or conference papers, plus 1 arXiv-only technical report). 6 are software or dataset sources. The requirement is at least 30 sources, at least 15 of them scholarly.
+**Count:** 52 entries. **46 are scholarly** (peer-reviewed journal or conference papers, plus 1 arXiv-only technical report). 6 are software or dataset sources. The requirement is at least 30 sources, at least 15 of them scholarly.
 
 ---
 
@@ -16,6 +16,8 @@ Ben-David, S., Blitzer, J., Crammer, K., Kulesza, A., Pereira, F., & Vaughan, J.
 
 Besl, P. J., & McKay, N. D. (1992). A method for registration of 3-D shapes. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 14*(2), 239–256. https://doi.org/10.1109/34.121791
 
+Bogue, R. (2023). Bin picking: A review of recent developments. *Industrial Robot, 50*(6), 873–877. https://doi.org/10.1108/IR-07-2023-0167
+
 BOP benchmark. (n.d.). *BOP: Benchmark for 6D object pose estimation* [Dataset and evaluation server]. Retrieved November 16, 2026, from https://bop.felk.cvut.cz/
 
 Chen, Y., & Medioni, G. (1992). Object modelling by registration of multiple range images. *Image and Vision Computing, 10*(3), 145–155. https://doi.org/10.1016/0262-8856(92)90066-C
@@ -24,11 +26,15 @@ Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., & Fei-Fei, L. (2009). ImageNe
 
 Denninger, M., Sundermeyer, M., Winkelbauer, D., Zidan, Y., Olefir, D., Elbadrawy, M., Lodhi, A., & Katam, H. (2019). *BlenderProc* (arXiv:1911.01911). arXiv. https://doi.org/10.48550/arXiv.1911.01911
 
+Drost, B., Ulrich, M., Bergmann, P., Härtinger, P., & Steger, C. (2017). Introducing MVTec ITODD: A dataset for 3D object recognition in industry. In *Proceedings of the IEEE International Conference on Computer Vision Workshops* (pp. 2200–2208). IEEE. https://doi.org/10.1109/ICCVW.2017.257
+
 DLR-RM. (n.d.). *BlenderProc* [Computer software]. GitHub. Retrieved November 16, 2026, from https://github.com/DLR-RM/BlenderProc
 
 Efron, B. (1979). Bootstrap methods: Another look at the jackknife. *The Annals of Statistics, 7*(1), 1–26. https://doi.org/10.1214/aos/1176344552
 
 Ganin, Y., Ustinova, E., Ajakan, H., Germain, P., Larochelle, H., Laviolette, F., Marchand, M., & Lempitsky, V. (2016). Domain-adversarial training of neural networks. *Journal of Machine Learning Research, 17*(59), 1–35. https://jmlr.org/papers/v17/15-239.html
+
+Gorschlüter, F., Rojtberg, P., & Pöllabauer, T. (2022). A survey of 6D object detection based on 3D models for industrial applications. *Journal of Imaging, 8*(3), Article 53. https://doi.org/10.3390/jimaging8030053
 
 Gretton, A., Borgwardt, K. M., Rasch, M. J., Schölkopf, B., & Smola, A. (2012). A kernel two-sample test. *Journal of Machine Learning Research, 13*(25), 723–773. https://jmlr.org/papers/v13/gretton12a.html
 
@@ -59,6 +65,8 @@ Kendall, A., & Gal, Y. (2017). What uncertainties do we need in Bayesian deep le
 Khoshelham, K., & Elberink, S. O. (2012). Accuracy and resolution of Kinect depth data for indoor mapping applications. *Sensors, 12*(2), 1437–1454. https://doi.org/10.3390/s120201437
 
 Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu, A. A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., Hassabis, D., Clopath, C., Kumaran, D., & Hadsell, R. (2017). Overcoming catastrophic forgetting in neural networks. *Proceedings of the National Academy of Sciences, 114*(13), 3521–3526. https://doi.org/10.1073/pnas.1611835114
+
+Kleeberger, K., Landgraf, C., & Huber, M. F. (2019). Large-scale 6D object pose estimation dataset for industrial bin-picking. In *2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)*. IEEE. https://doi.org/10.1109/IROS40897.2019.8967594
 
 Labbé, Y., Carpentier, J., Aubry, M., & Sivic, J. (2020). CosyPose: Consistent multi-view multi-object 6D pose estimation. In *Computer Vision – ECCV 2020* (Lecture Notes in Computer Science, pp. 574–591). Springer. https://doi.org/10.1007/978-3-030-58520-4_34
 
@@ -123,6 +131,7 @@ Zhou, Y., Barnes, C., Lu, J., Yang, J., & Li, H. (2019). On the continuity of ro
 | Planche et al. (2017) | 3DV page range | 3DV venue is per the arXiv comment field; the arXiv DOI is given |
 | He, Y. et al. (2021); Wang, C. et al. (2019); Wang, G. et al. (2021) | DOI | CVF pages confirmed |
 | Liu et al. (2025, TPAMI) | Volume, issue, pages | DOI confirmed via the arXiv listing |
+| Kleeberger et al. (2019) | IROS page range | DOI from the Fraunhofer repository; IROS venue per the arXiv comment field (added 2026-11-20) |
 | T-LESS, BOP, Hugging Face, GitHub, ONNX Runtime | Software and dataset entries | URLs confirmed live in search results; the Hugging Face mirror is the source we downloaded from (notes/01) |
 
 ---
@@ -131,7 +140,7 @@ Zhou, Y., Barnes, C., Lu, J., Yang, J., & Li, H. (2019). On the continuity of ro
 
 | Paper section | Sources |
 |---|---|
-| 1.1 Motivation | Hodaň et al. (2017); Hodaň et al. (2018); Tobin et al. (2017); Hodaň et al. (2019) |
+| 1.1 Motivation | Gorschlüter et al. (2022); Bogue (2023); Kleeberger et al. (2019); Hodaň et al. (2017); Hinterstoisser et al. (2013); Denninger et al. (2019); Hodaň et al. (2019, 2020) |
 | 1.3 Pose estimation methods | Xiang et al. (2018); Wang, C. et al. (2019); He, Y. et al. (2021); Wang, G. et al. (2021); Liu et al. (2025); Labbé et al. (2020); Sundermeyer et al. (2018); Hinterstoisser et al. (2013) |
 | 1.3 Benchmark and metrics | Hodaň et al. (2016, 2018, 2020) |
 | 1.3 Synthetic data | Denninger et al. (2019); Hodaň et al. (2019); Tobin et al. (2017); Planche et al. (2017) |
@@ -145,4 +154,4 @@ Zhou, Y., Barnes, C., Lu, J., Yang, J., & Li, H. (2019). On the continuity of ro
 | 2.7 Statistics | Efron (1979); Wilcoxon (1945); Holm (1979) |
 | 4.5 Domain-shift measures | Ben-David et al. (2010); Gretton et al. (2012); van der Maaten & Hinton (2008) |
 | 4.4 / 5 Prior shift | Saerens et al. (2002); Lipton et al. (2018) |
-| 3 Data and tools | T-LESS project; BOP benchmark; Hugging Face mirror; DLR-RM BlenderProc; Paszke et al. (2019); ONNX Runtime; shanice-l (n.d., GDRNPP code) |
+| 3 Data and tools | Drost et al. (2017); T-LESS project; BOP benchmark; Hugging Face mirror; DLR-RM BlenderProc; Paszke et al. (2019); ONNX Runtime; shanice-l (n.d., GDRNPP code) |

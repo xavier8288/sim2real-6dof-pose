@@ -4,7 +4,6 @@
   partial  conv1/bn1/layer1/layer2 of both backbones frozen (generic low-level filters kept)
   frozen   both backbones frozen; only the fusion MLP and heads adapt (linear-probe-like)
   l2sp     all trainable, plus an L2 penalty towards the pre-trained (source) weights (Li et al., 2018)
-           [Citation Needed: verify reference before use in paper]
 
 Frozen modules are also kept in eval mode so their BatchNorm statistics remain those of the source domain.
 """

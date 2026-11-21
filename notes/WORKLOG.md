@@ -4,6 +4,34 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 8–10: Phase D drafting, Sections 1–3, Fig. 1, Appendix B (2026-11-20)
+
+**Status:** Sections 1–3 drafted and waiting for review. Section 4 (Results) is next.
+**Details:** [../paper/sections/](../paper/sections/) · [../paper/references.md](../paper/references.md)
+
+### Decisions (author, 2026-11-20)
+- Write each paper section in its own file under `paper/sections/`.
+- Resolve the two `[Citation Needed]` markers in §1.1 with industrial bin-picking sources.
+- Keep the headline numbers in §1.1 and §1.4.
+- Move implementation details from Section 2 to Appendix B.
+- Do not trim §1.3.
+
+### Done
+- `01_introduction.md`, `02_methods.md`, `03_data.md`, `appendix_b_hyperparameters.md`.
+- Four verified references added (52 entries, 46 scholarly):
+  - Gorschlüter et al. (2022) and Bogue (2023) for the industrial motivation;
+  - Kleeberger et al. (2019) for the cost of real 6D annotation;
+  - Drost et al. (2017) for ITODD in §3.2.
+- Fig. 1 pipeline diagram: `code/analysis/fig_pipeline.py` → `results/figures/fig_pipeline.png`. It marks where each RQ intervenes.
+- Tables renumbered by order of appearance: Table 1 = depth artefacts (§2.3), Table 2 = data splits (§3.1).
+
+### Open
+- Prose length (excluding tables, headings and captions):
+  - §1: about 1,490 words; §2: about 1,430; §3: about 650.
+  - That is about 3,570 before Results and Discussion, so the 5,000-word cap needs trimming later.
+
+---
+
 ## Day 6: Translation-only ICP, ONNX Runtime GPU, outline decisions, verified bibliography (2026-11-16)
 
 **Status:** Done. Phase D (drafting) is waiting for your go-ahead.
