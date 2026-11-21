@@ -6,7 +6,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ## Day 8–10: Phase D drafting, Sections 1–3, Fig. 1, Appendix B (2026-11-20)
 
-**Status:** Sections 1–3 drafted and waiting for review. Section 4 (Results) is next.
+**Status:** Sections 1–4 drafted and waiting for review. Section 5 (Discussion) is next.
 **Details:** [../paper/sections/](../paper/sections/) · [../paper/references.md](../paper/references.md)
 
 ### Decisions (author, 2026-11-20)
@@ -17,7 +17,7 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 - Do not trim §1.3.
 
 ### Done
-- `01_introduction.md`, `02_methods.md`, `03_data.md`, `appendix_b_hyperparameters.md`.
+- `01_introduction.md`, `02_methods.md`, `03_data.md`, `04_results.md` (Tables 3–5, Figs. 3–8), `appendix_b_hyperparameters.md`.
 - Four verified references added (52 entries, 46 scholarly):
   - Gorschlüter et al. (2022) and Bogue (2023) for the industrial motivation;
   - Kleeberger et al. (2019) for the cost of real 6D annotation;
@@ -27,8 +27,8 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ### Open
 - Prose length (excluding tables, headings and captions):
-  - §1: about 1,490 words; §2: about 1,430; §3: about 650.
-  - That is about 3,570 before Results and Discussion, so the 5,000-word cap needs trimming later.
+  - §1: about 1,490 words; §2: about 1,430; §3: about 650; §4: about 1,390.
+  - That is about 4,960 before Discussion. Agreed option (a): draft Discussion, then do one trimming pass over the whole paper.
 
 ---
 
