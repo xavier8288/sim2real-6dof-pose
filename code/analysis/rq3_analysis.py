@@ -1,6 +1,9 @@
 """RQ3 analysis: does depth-artifact injection during synthetic training improve real-domain accuracy, and is the
 network's confidence a reliable failure detector after the domain shift?
 
+Naming: this is RQ2 in the paper (Section 4.3, Table 4, Fig. 4 = fig_rq3_reliability.png); code and result folders
+keep the original name "rq3".
+
 Variants (all pm_sym, seeds 0-2): clean (= RQ1 pm_sym runs), lowres, gaussian, holes, flying, combined.
 
 A. Accuracy (same protocol as RQ1, see posebench/stats.py): per-instance AR averaged over seeds, 95% image-level
@@ -49,18 +52,22 @@ DOMAIN_COLORS = {"real": SPLIT_COLORS["test_primesense"], "sim": SPLIT_COLORS["t
 
 
 def run_name(variant: str, seed: int) -> str:
+    """Run directory; the "clean" variant reuses the pm_sym runs of the loss study."""
     if variant == "clean":
         return "baseline_pm_sym_s0" if seed == 0 else f"rq1_pm_sym_s{seed}"
     return f"rq3_{variant}_s{seed}"
 
 
 def _bin_label(b: str) -> str:
+    """"[0.1, 0.3)" -> "0.1–0.3" for axis labels."""
     lo, hi = (float(v) for v in b.strip("[)").split(","))
     return f"{lo:.1f}–{min(hi, 1.0):.1f}"
 
 
 def _boot_p(diff_reps: np.ndarray) -> float:
     """Two-sided bootstrap p-value for H0: difference = 0."""
+    # twice the smaller tail mass of the bootstrap distribution on either side of 0. With 1,000 replicates the
+    # smallest attainable value is about 0.002, the "p < 0.002" reported in the paper.
     d = diff_reps[np.isfinite(diff_reps)]
     return float(min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean()))) if d.size else float("nan")
 
@@ -85,9 +92,11 @@ class RunSet:
         self.visib_order = sorted(self.ref.visib_bin.unique(), key=lambda b: float(b.strip("[").split(",")[0]))
 
     def mat(self, v: str, col: str = "s") -> np.ndarray:
+        """(n_seeds, n_instances) matrix of one per-instance column for variant v."""
         return np.stack([self.runs[(v, s)][col].to_numpy(np.float64) for s in self.seeds])
 
     def y(self, v: str, seed: int, tau: float) -> np.ndarray:
+        """Correctness labels (MSSD < tau * diameter)."""
         df = self.runs[(v, seed)]
         return correct_label(df.mssd.to_numpy(), df.diameter.to_numpy(), tau)
 
@@ -99,6 +108,7 @@ class RunSet:
 
 
 def available_seeds() -> list[int]:
+    """Seeds for which every variant has both real and synthetic results (allows running mid-experiment)."""
     ok = []
     for s in SEEDS:
         files = [FINAL_DIR / "results" / "runs" / run_name(v, s) / f"per_instance{suf}.csv"
@@ -113,6 +123,8 @@ def available_seeds() -> list[int]:
 
 
 class RQ3Analysis:
+    """A. accuracy per noise variant (as in RQ1); B. confidence ranking and calibration on real data."""
+
     def __init__(self, n_boot: int, n_conf_boot: int):
         self.n_boot, self.n_conf_boot = n_boot, n_conf_boot
         self.seeds = available_seeds()
@@ -183,12 +195,16 @@ class RQ3Analysis:
 
     # ================================================================ B. confidence
     def _calibrated(self, v: str, seed: int, tau: float) -> dict[str, np.ndarray]:
+        """P(correct) per instance: real = isotonic map fitted on all synthetic predictions, applied unchanged;
+        sim = 2-fold cross-fitted map, so in-domain ECE is not measured on the map's own fitting data."""
         sim, real = self.data["sim"], self.data["real"]
         cs, ys = sim.conf(v, seed), sim.y(v, seed, tau)
         cal = IsotonicCalibrator().fit(cs, ys)
         return {"real": cal.predict(real.conf(v, seed)), "sim": crossfit_probs(cs, ys, sim.clusters, seed=seed)}
 
     def confidence(self) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        """Per-seed confidence metrics, bootstrap summaries, differences vs clean, selective-precision curves
+        and reliability bins (seeds pooled), for both correctness thresholds."""
         per_seed, curves, rel = [], [], []
         probs: dict[tuple, np.ndarray] = {}
         for tau, v, seed in itertools.product(TAUS, VARIANTS, self.seeds):
@@ -222,6 +238,7 @@ class RQ3Analysis:
         reps = {(tau, v, k): [] for tau in TAUS for v in VARIANTS for k in metrics}
         cache = {(tau, v, s): (real.conf(v, s), real.y(v, s, tau), probs[(tau, v, s, "real")])
                  for tau in TAUS for v in VARIANTS for s in self.seeds}
+        # one image-level resample per replicate, shared by all variants -> paired differences
         for idx in boot.index_replicates():
             for tau, v in itertools.product(TAUS, VARIANTS):
                 for k, f in metrics.items():

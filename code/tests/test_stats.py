@@ -1,3 +1,5 @@
+"""Unit tests for posebench.stats: Holm adjustment, rank-biserial effect size, cluster bootstrap, and that a
+paired comparison detects a known shift."""
 import numpy as np
 
 from posebench.stats import ClusterBootstrap, cluster_ids, holm, paired_compare, rank_biserial

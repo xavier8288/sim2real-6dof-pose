@@ -31,6 +31,7 @@ from .data.torch_dataset import CropDataset
 from .evaluate import Evaluator
 from .models import RGBDPoseNet
 
+# outputs go to Final/results/onnx (the .onnx file itself is git-ignored)
 OUT_DIR = Path(__file__).resolve().parents[2] / "results" / "onnx"
 CROP = 128
 
@@ -55,12 +56,15 @@ class ExportWrapper(nn.Module):
 
     def forward(self, rgb: torch.Tensor, depth: torch.Tensor, obj_idx: torch.Tensor):
         n = self.net
+        # same computation as RGBDPoseNet.forward, but the per-object head is selected with gather
+        # (advanced indexing exports less reliably) and outputs are a tuple, as ONNX requires
         h = n.head(n.fuse(n.features(rgb, depth))).view(-1, n.n_objects, 10)
         out = torch.gather(h, 1, obj_idx.view(-1, 1, 1).expand(-1, 1, 10)).squeeze(1)
         return _rot6d_to_matrix_export(out[:, :6]), out[:, 6:9], out[:, 9]
 
 
 def load_net(run_dir: Path, device: torch.device) -> tuple[RGBDPoseNet, dict]:
+    """Rebuild the network from a run's config.yaml and load its last checkpoint (eval mode)."""
     cfg = yaml.safe_load(open(run_dir / "config.yaml"))
     net = RGBDPoseNet(len(cfg["objects"]), pretrained=False, hidden=cfg["model"]["hidden"],
                       dropout=cfg["model"]["dropout"]).to(device)
@@ -69,6 +73,7 @@ def load_net(run_dir: Path, device: torch.device) -> tuple[RGBDPoseNet, dict]:
 
 
 def dummy_inputs(b: int, n_obj: int, device: torch.device | str = "cpu", seed: int = 0):
+    """Random inputs of the right shapes (for tracing the export and for latency timing)."""
     g = torch.Generator().manual_seed(seed)
     return (torch.randn(b, 3, CROP, CROP, generator=g).to(device),
             torch.randn(b, 2, CROP, CROP, generator=g).to(device),
@@ -76,6 +81,7 @@ def dummy_inputs(b: int, n_obj: int, device: torch.device | str = "cpu", seed: i
 
 
 def export(run_dir: Path, out_path: Path, opset: int = 17) -> Path:
+    """Trace the wrapper to ONNX with a dynamic batch dimension and validate the graph."""
     net, cfg = load_net(run_dir, torch.device("cpu"))
     wrapper = ExportWrapper(net).eval()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -90,6 +96,7 @@ def export(run_dir: Path, out_path: Path, opset: int = 17) -> Path:
 
 
 def make_session(onnx_path: Path, provider: str):
+    """ONNX Runtime session on the requested provider; raises if ORT silently falls back to another one."""
     import onnxruntime as ort
     so = ort.SessionOptions()
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
@@ -162,6 +169,8 @@ def parity(run_dir: Path, onnx_path: Path, providers: list[str]) -> dict:
 
 
 def _time(fn, n_warm: int, n_iter: int, sync=None) -> np.ndarray:
+    """Run fn n_warm times untimed, then n_iter timed runs; returns per-run milliseconds.
+    `sync` (e.g. torch.cuda.synchronize) makes sure asynchronous GPU work is included in the timing."""
     for _ in range(n_warm):
         fn()
     if sync:
@@ -235,6 +244,7 @@ def preprocess_cost(cfg: dict, n: int = 500) -> dict:
 
 
 def main() -> None:
+    """CLI: --export, --parity (accuracy agreement) and --bench (latency), in any combination."""
     p = argparse.ArgumentParser()
     p.add_argument("--run", type=Path, required=True)
     p.add_argument("--onnx", type=Path, default=OUT_DIR / "model.onnx")

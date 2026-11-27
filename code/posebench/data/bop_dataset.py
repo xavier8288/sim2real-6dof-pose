@@ -54,6 +54,7 @@ class ObjectModel:
 
     @property
     def symmetry_class(self) -> str:
+        """"continuous" (e.g. a cylinder), "discrete" (finitely many equivalent poses) or "none"."""
         if self.symmetries_continuous:
             return "continuous"
         if self.symmetries_discrete:
@@ -66,6 +67,8 @@ class ObjectModel:
         Continuous rotational symmetries are discretised into `continuous_steps` rotations about the
         symmetry axis, and composed with every discrete symmetry (as in the BOP toolkit's MSSD/MSPD).
         """
+        # The full symmetry group is {C @ D}: every discretised continuous rotation C combined with every discrete
+        # symmetry D. Both lists start with the identity, so the identity is transform 0.
         discrete = [np.eye(4)] + [np.asarray(S, dtype=np.float64) for S in self.symmetries_discrete]
         continuous = [np.eye(4)]
         for sym in self.symmetries_continuous:
@@ -113,6 +116,8 @@ class BopScene:
         return np.asarray(self.camera[im_id]["cam_K"], dtype=np.float64).reshape(3, 3)
 
     def annotations(self, im_id: int) -> list[PoseAnnotation]:
+        """All instances in one frame. scene_gt.json (pose) and scene_gt_info.json (boxes, visibility) list the
+        instances in the same order, so they are zipped by position."""
         anns = []
         for idx, (gt, info) in enumerate(zip(self._gt[im_id], self._gt_info[im_id])):
             anns.append(
@@ -188,6 +193,7 @@ class BopDataset:
         return sorted(self.models_info.keys())
 
     def object_model(self, obj_id: int) -> ObjectModel:
+        """Load the evaluation mesh (models_eval/) and the BOP symmetry annotations from models_info.json."""
         info = self.models_info[obj_id]
         mesh = trimesh.load(self.models_dir / f"obj_{obj_id:06d}.ply", process=False)
         return ObjectModel(
@@ -199,6 +205,7 @@ class BopDataset:
         )
 
     def test_targets(self, name: str = "test_targets_bop19.json") -> list[dict]:
+        """The official BOP'19 list of test images/objects to evaluate (a subset of test_primesense)."""
         return _load_json(self.root / name)
 
 

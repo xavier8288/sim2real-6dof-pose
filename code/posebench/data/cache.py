@@ -28,12 +28,17 @@ from tqdm import tqdm
 from .bop_dataset import BopDataset, BopScene
 from .crops import crop_box_from_bbox, crop_image
 
+# Depth is stored as uint16 in 0.1 mm steps: max 6.5 m, and 0.1 mm quantisation is far below sensor noise.
 DEPTH_UNIT_MM = 0.1
 
 
 def _collect(ds: BopDataset, split: str, objects: set[int], min_visib: float, bop19: bool,
              scenes: set[int] | None = None) -> list[tuple]:
-    """List of (scene_dir, im_id, inst_idx, obj_id) candidates."""
+    """List of (scene_dir, im_id, inst_idx, obj_id) candidates.
+
+    Keeps instances of the requested objects with visible fraction >= min_visib (0.1 in the paper). With bop19,
+    only the images listed in the official BOP'19 test targets are used.
+    """
     allowed = None
     if bop19:
         allowed = {(t["scene_id"], t["im_id"]) for t in ds.test_targets()}
@@ -51,8 +56,10 @@ def _collect(ds: BopDataset, split: str, objects: set[int], min_visib: float, bo
 
 
 def _process_frame(args) -> list[dict]:
+    """Worker: read one frame once and crop every selected instance in it (RGB, depth, visible mask)."""
     scene_dir, im, insts, out_size, jitter, seed = args
     sc = BopScene(Path(scene_dir))
+    # seeding by (seed, scene, image) makes the box jitter reproducible regardless of worker scheduling
     rng = np.random.default_rng([seed, sc.scene_id, im])
     rgb = sc.rgb(im)
     depth = np.round(sc.depth_mm(im) / DEPTH_UNIT_MM).clip(0, 65535).astype(np.uint16)
@@ -61,10 +68,13 @@ def _process_frame(args) -> list[dict]:
     out = []
     for idx in insts:
         a = anns[idx]
+        # crop = visible bounding box enlarged 1.5x; with --jitter (training caches only) the box is randomly
+        # shifted/scaled to simulate an imperfect detector. Test caches use the exact ground-truth box.
         box = crop_box_from_bbox(a.bbox_visib, 1.5, rng if jitter else None, shift_frac=0.1, scale_jitter=0.15)
         mask = sc.mask(im, idx, visible=True).astype(np.uint8)
         out.append({
             "rgb": crop_image(rgb, box, out_size, cv2.INTER_LINEAR),
+            # nearest-neighbour for depth and mask: bilinear would invent depths between surfaces and holes
             "depth": crop_image(depth, box, out_size, cv2.INTER_NEAREST),
             "mask": crop_image(mask, box, out_size, cv2.INTER_NEAREST),
             "obj_id": a.obj_id, "scene_id": sc.scene_id, "im_id": im, "inst_idx": idx,
@@ -76,10 +86,11 @@ def _process_frame(args) -> list[dict]:
 def build_cache(root: Path, split: str, objects: list[int], out_dir: Path, out_size: int = 128,
                 max_per_obj: int = 0, min_visib: float = 0.1, jitter: bool = False, bop19: bool = False,
                 seed: int = 0, workers: int = 8, scenes: list[int] | None = None) -> int:
+    """Build the cache in out_dir and return the number of crops written."""
     ds = BopDataset(root)
     items = _collect(ds, split, set(objects), min_visib, bop19, set(scenes) if scenes else None)
     rng = np.random.default_rng(seed)
-    if max_per_obj > 0:
+    if max_per_obj > 0:  # random per-object subsample (deterministic in seed), kept in file order
         by_obj = defaultdict(list)
         for it in items:
             by_obj[it[3]].append(it)
@@ -87,11 +98,13 @@ def build_cache(root: Path, split: str, objects: list[int], out_dir: Path, out_s
         for o in sorted(by_obj):
             sel = rng.permutation(len(by_obj[o]))[:max_per_obj]
             items += [by_obj[o][i] for i in sorted(sel)]
+    # group instances by frame so that each image is decoded only once
     frames = defaultdict(list)
     for scene_dir, im, idx, _ in items:
         frames[(scene_dir, im)].append(idx)
     n = len(items)
     out_dir.mkdir(parents=True, exist_ok=True)
+    # memory-mapped .npy files: written incrementally here, and later read lazily by the DataLoader workers
     rgb_mm = np.lib.format.open_memmap(out_dir / "rgb.npy", "w+", np.uint8, (n, out_size, out_size, 3))
     dep_mm = np.lib.format.open_memmap(out_dir / "depth.npy", "w+", np.uint16, (n, out_size, out_size))
     msk_mm = np.lib.format.open_memmap(out_dir / "mask.npy", "w+", np.uint8, (n, out_size, out_size))

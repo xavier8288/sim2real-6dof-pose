@@ -1,5 +1,7 @@
 """Paired comparison: 6-object model vs 30-object model on the SAME test instances of the 6 study objects.
 
+Paper: Section 4.7 and Table 5 (last row).
+
 The 30-object run (all30_pm_sym_s0: pm_sym, 100k iterations, one seed) is evaluated on the 30-object caches; every
 instance of the 6 study objects is also in the 6-object caches (matched by scene_id, im_id, inst_idx, obj_id; crops
 are deterministic at test time). Compared against the 6-object pm_sym model of seed 0 (primary, same seed) and the
@@ -32,11 +34,13 @@ CACHES = {"real": ("", "data/cache/test_primesense", "data/cache_all30/test_prim
 
 
 def keys(meta) -> list[tuple]:
+    """Unique instance key (scene, image, instance index, object) for matching rows across caches."""
     return list(zip(meta["scene_id"].tolist(), meta["im_id"].tolist(), meta["inst_idx"].tolist(),
                     meta["obj_id"].tolist()))
 
 
 def aligned(domain: str) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    """Per-instance AR of the 30-object model and of the 6-object models (3 seeds), on the matched instances."""
     suffix, c6, c30 = CACHES[domain]
     m6, m30 = np.load(FINAL_DIR / c6 / "meta.npz"), np.load(FINAL_DIR / c30 / "meta.npz")
     pos30 = {k: i for i, k in enumerate(keys(m30))}

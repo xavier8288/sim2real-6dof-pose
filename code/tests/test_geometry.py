@@ -1,3 +1,5 @@
+"""Unit tests for posebench.geometry: rotation parametrisations, allocentric conversion and translation
+encoding round trips."""
 import torch
 
 from conftest import random_rotations

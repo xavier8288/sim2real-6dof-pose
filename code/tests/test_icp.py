@@ -1,3 +1,5 @@
+"""Unit tests for ICP: Kabsch recovers a known transform, refinement converges from a perturbed pose, the
+ground truth is a fixed point, and the batched refiner matches the reference implementation."""
 import numpy as np
 import torch
 

@@ -23,6 +23,7 @@ def crop_box_from_bbox(bbox_xywh, pad_scale: float = 1.5, rng: np.random.Generat
 
 
 def _affine(box: np.ndarray, out_size: int) -> np.ndarray:
+    """2x3 affine matrix that scales the square box to out_size and moves its centre to the crop centre."""
     cx, cy, size = box
     s = out_size / size
     return np.array([[s, 0.0, out_size / 2.0 - s * cx], [0.0, s, out_size / 2.0 - s * cy]], dtype=np.float64)

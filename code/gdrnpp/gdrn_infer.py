@@ -47,7 +47,11 @@ sys.path.insert(0, str(FINAL / "code"))
 
 
 def _import_with_stubs(module: str):
-    """Import a repo module, stubbing optional heavy dependencies that are absent (detectron2 etc.)."""
+    """Import a repo module, stubbing optional heavy dependencies that are absent (detectron2 etc.).
+
+    Each missing module is replaced by an empty placeholder and the import is retried (up to 80 times). Only
+    inference code paths are executed, so the placeholders are never actually used.
+    """
     import importlib
     for _ in range(80):
         try:
@@ -128,6 +132,8 @@ class GDRNPPSingleObject(torch.nn.Module):
 
 
 def load_model(model_set: str, obj_id: int, device) -> GDRNPPSingleObject:
+    """Build the single-object model from the official config and load its released weights (strict check:
+    any missing or unexpected parameter is an error, so the architecture must match exactly)."""
     cfg = Config.fromfile(str(CFG_DIR / model_set / CFG_NAME / f"{obj_id}.py"))
     model = GDRNPPSingleObject(cfg).to(device).eval()
     ck = torch.load(HERE / "weights" / model_set / f"obj{obj_id}" / "model_final_wo_optim.pth", map_location=device,
@@ -148,6 +154,8 @@ def get_affine(center, scale, out):
 
 
 class GDRNPPEvaluator:
+    """Runs the six single-object GDRNPP models on OUR real test instances and scores them with OUR metrics."""
+
     INPUT_RES, OUT_RES, PAD = 256, 64, 1.5
 
     def __init__(self, model_set: str, device):
@@ -170,6 +178,9 @@ class GDRNPPEvaluator:
         return np.stack([v["x"], v["y"], v["z"]], 1).astype(np.float64)
 
     def roi(self, i: int, img: np.ndarray) -> dict:
+        """GDRNPP test-time inputs for instance i: 256x256 RGB crop around the GT amodal box (CAD model projected
+        with the GT pose, clipped to the image, padded 1.5x), its 64x64 normalised 2D coordinate map, and the
+        camera / box / object-extent tensors the Patch-PnP head needs."""
         m = self.meta
         o, R, t, K = int(m["obj_id"][i]), m["R"][i], m["t"][i], m["K"][i]
         p = (K @ (self.cad[o] @ R.T + t).T).T
@@ -213,7 +224,7 @@ class GDRNPPEvaluator:
                 torch.cuda.synchronize()
                 t_net += time.time() - t0
                 R, t = torch.as_tensor(R, device=self.device), torch.as_tensor(t, device=self.device)
-                t_mm = t * 1000.0
+                t_mm = t * 1000.0  # GDRNPP predicts translation in metres; BOP and our metrics use millimetres
                 oi = torch.full((len(ii),), self.full.index[o], device=self.device)
                 m = self.meta
                 g = lambda k: torch.as_tensor(m[k][ii]).float().to(self.device)  # noqa: E731
@@ -222,6 +233,7 @@ class GDRNPPEvaluator:
                 rows.append(pd.DataFrame({
                     "index": ii, "obj_id": o, "sym_class": self.full.sym_class[self.full.index[o]],
                     "diameter": float(self.full.diameters[self.full.index[o]]), "img_w": m["img_w"][ii],
+                    # "confidence" = mean predicted visible-mask probability: a proxy, GDRNPP has no confidence head
                     "visib": m["visib_fract"][ii], "confidence": conf.float().cpu().numpy(),
                     **{k: v.float().cpu().numpy() for k, v in err.items()}}))
             del model
@@ -235,6 +247,7 @@ class GDRNPPEvaluator:
 
 
 def main() -> None:
+    """CLI: evaluate one model set and write per_instance.csv, metrics.json, poses.npz (for ICP) and timing."""
     p = argparse.ArgumentParser()
     p.add_argument("--set", choices=["tlessPbrSO", "tlessSO"], required=True)
     p.add_argument("--limit-objs", type=int, nargs="*", default=None, help="debug: subset of objects")

@@ -37,11 +37,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from posebench.data.bop_dataset import BopDataset, project_points  # noqa: E402
 from posebench.viz import (INK_2, SPLIT_COLORS, SPLIT_LABELS, SYM_COLORS, apply_style)  # noqa: E402
 
+# tolerance added to the object radius when deciding that a depth value cannot belong to the object
 DEPTH_TOL_MM = 15.0
+# width of the mask boundary band (pixels removed by eroding the mask with a 7x7 kernel)
 BOUNDARY_PX = 3
 
 
 class TlessEDA:
+    """Runs the full exploratory analysis (paper Section 3.4) over the available T-LESS splits.
+
+    Note: statistics cover all 30 objects (the analysis predates the choice of the six study objects).
+    """
+
     def __init__(self, root: Path, out: Path, max_frames: int, seed: int = 0):
         self.ds = BopDataset(root)
         self.out = out
@@ -53,6 +60,7 @@ class TlessEDA:
 
     # ---------------------------------------------------------------- structure check
     def verify_structure(self) -> dict:
+        """Check the BOP folder layout (rgb/, depth/, mask_visib/ per scene) and count frames and instances."""
         report = {}
         for split in self.splits:
             scenes = list(self.ds.scenes(split))
@@ -69,6 +77,11 @@ class TlessEDA:
 
     # ---------------------------------------------------------------- per-instance statistics
     def instance_stats(self, split: str) -> pd.DataFrame:
+        """Per-instance depth statistics on max_frames randomly sampled frames (seeded) of one split.
+
+        Instances with < 50 visible pixels are skipped. The paper's mean/median hole ratios are the mean/median
+        of the per-instance `hole_ratio` column (see run()), so they are averages over instances, not pixels.
+        """
         frames = [(sc, im) for sc in self.ds.scenes(split) for im in sc.im_ids]
         self.rng.shuffle(frames)
         frames = frames[: self.max_frames]
@@ -83,8 +96,9 @@ class TlessEDA:
                 interior = cv2.erode(m.astype(np.uint8), kernel).astype(bool)
                 boundary = m & ~interior
                 d = depth[m]
-                valid = d > 0
+                valid = d > 0  # the sensor writes 0 where it has no measurement
                 r = self.models[ann.obj_id].diameter / 2.0
+                # any surface point of the object lies within one radius of its centre depth t_z
                 lo, hi = ann.t[2] - r - DEPTH_TOL_MM, ann.t[2] + r + DEPTH_TOL_MM
 
                 def outlier(region: np.ndarray) -> float:
@@ -111,6 +125,8 @@ class TlessEDA:
 
     # ---------------------------------------------------------------- object table
     def object_table(self, vis: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        """One row per object: size, symmetry class, BOP'19 test count, per-split counts and visibility.
+        Used to choose the object subset (paper Section 3.3)."""
         targets = Counter()
         for t in self.ds.test_targets():
             targets[t["obj_id"]] += t["inst_count"]
@@ -182,6 +198,7 @@ class TlessEDA:
         plt.close(fig)
 
     def fig_gt_overlay(self, split: str, n: int = 6) -> None:
+        """Sanity check: model points projected with the GT pose should cover the objects in the image."""
         scenes = list(self.ds.scenes(split))
         fig, axes = plt.subplots(2, n // 2, figsize=(3.2 * n // 2, 5.6), layout="constrained")
         for ax in axes.ravel():

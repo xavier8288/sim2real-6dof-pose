@@ -18,6 +18,7 @@ SYM_COLORS = {"none": SERIES[0], "discrete": SERIES[1], "continuous": SERIES[2]}
 
 
 def apply_style() -> None:
+    """Set global matplotlib defaults; every figure script calls this once before plotting."""
     mpl.rcParams.update({
         "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
         "axes.edgecolor": INK_2, "axes.labelcolor": INK, "text.color": INK,

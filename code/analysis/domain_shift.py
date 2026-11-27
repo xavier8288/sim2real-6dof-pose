@@ -1,11 +1,14 @@
 """Feature-space domain shift: how far apart are synthetic and real inputs in the network's backbone features?
 
+Paper: Section 4.5 and Fig. 7 (fig_domain_shift_pad.png). Study labels below use the code names:
+"RQ2" = few-shot (paper RQ3), "RQ3" = depth noise (paper RQ2).
+
 For selected runs, extract the global-pooled backbone features (1024-d = RGB stream 512 + depth stream 512, before
 fusion) on the held-out synthetic set (val_pbr) and on the real test set, then measure per stream:
   * proxy A-distance PAD = 2 (1 - 2 err), err = balanced error of a linear (logistic) domain classifier under
-    5-fold cross-validation grouped by image (Ben-David et al., 2010 [Citation Needed: verify]);
+    5-fold cross-validation grouped by image (Ben-David et al., 2010);
   * MMD^2 (unbiased, RBF kernel, median-heuristic bandwidth) between the two feature sets
-    (Gretton et al., 2012 [Citation Needed: verify]).
+    (Gretton et al., 2012).
 Both are computed on an object-balanced subsample (per object min(n_sim, n_real) instances from each domain) so the
 classifier cannot exploit different object frequencies. Features are standardised (fit on the pooled subsample).
 
@@ -39,7 +42,7 @@ OUT = FINAL_DIR / "results" / "domain_shift"
 FEAT = OUT / "features"
 DOMAINS = {"sim": "data/cache/val_pbr", "real": "data/cache/test_primesense"}
 STREAMS = {"rgb": slice(0, 512), "depth": slice(512, 1024), "fused": slice(0, 1024)}
-# (run, study, label)
+# (run, study, label): 17 models covering every lever (loss, noise, fine-tuning)
 SELECTION = [
     ("rq1_quat_mse_s0", "RQ1", "quat_mse"), ("rq1_geodesic_s0", "RQ1", "geodesic"), ("rq1_pm_s0", "RQ1", "pm"),
     ("baseline_pm_sym_s0", "RQ1/RQ3", "clean (pm_sym)"), ("rq1_pm_sym_s1", "RQ3", "clean (pm_sym)"),
@@ -54,6 +57,7 @@ SELECTION = [
 
 
 def prep() -> None:
+    """GPU step: run each selected model on both domains and cache its 1024-d features (float16 .npz)."""
     from posebench.evaluate import Evaluator
     from posebench.models import RGBDPoseNet
     FEAT.mkdir(parents=True, exist_ok=True)
@@ -79,6 +83,7 @@ def prep() -> None:
 
 
 def balanced_subsample(obj_s: np.ndarray, obj_r: np.ndarray, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Same number of instances per object in both domains, so the domain cannot be guessed from the object."""
     rng = np.random.default_rng(seed)
     si, ri = [], []
     for o in np.intersect1d(obj_s, obj_r):
@@ -90,11 +95,14 @@ def balanced_subsample(obj_s: np.ndarray, obj_r: np.ndarray, seed: int = 0) -> t
 
 
 def image_groups(dom: str, index: np.ndarray) -> np.ndarray:
+    """Image id per instance; cross-validation folds never split one image across train and test."""
     m = np.load(FINAL_DIR / DOMAINS[dom] / "meta.npz")
     return np.array([f"{dom}_{s}_{i}" for s, i in zip(m["scene_id"][index], m["im_id"][index])])
 
 
 def pad(X: np.ndarray, y: np.ndarray, groups: np.ndarray) -> float:
+    """Proxy A-distance from the cross-validated balanced error of an L2-regularised logistic domain classifier.
+    err = 0.5 -> PAD = 0 (domains indistinguishable); err = 0 -> PAD = 2 (perfectly separable)."""
     pred = np.empty(y.size)
     for tr, te in GroupKFold(5).split(X, y, groups):
         sc = StandardScaler().fit(X[tr])
@@ -105,6 +113,8 @@ def pad(X: np.ndarray, y: np.ndarray, groups: np.ndarray) -> float:
 
 
 def mmd2(X: np.ndarray, Y: np.ndarray, max_n: int = 1500, seed: int = 0) -> float:
+    """Unbiased squared MMD with an RBF kernel; bandwidth = median pairwise squared distance (median heuristic).
+    Diagonal terms are excluded from the within-domain averages, which makes the estimate unbiased."""
     rng = np.random.default_rng(seed)
     X = X[rng.choice(len(X), min(max_n, len(X)), replace=False)]
     Y = Y[rng.choice(len(Y), min(max_n, len(Y)), replace=False)]
@@ -119,6 +129,7 @@ def mmd2(X: np.ndarray, Y: np.ndarray, max_n: int = 1500, seed: int = 0) -> floa
 
 
 def measure() -> pd.DataFrame:
+    """PAD and MMD^2 per stream (RGB, depth, fused) for every selected run, with its real/sim AR and gap."""
     rows = []
     for run, study, label in SELECTION:
         z = np.load(FEAT / f"{run}.npz")
@@ -141,6 +152,7 @@ def measure() -> pd.DataFrame:
 
 
 def fig_pad(df: pd.DataFrame) -> None:
+    """Paper Fig. 7. Left: PAD per stream (seeds of one label averaged). Right: PAD vs AR gap, one point per run."""
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
     order = df.drop_duplicates("label").label.tolist()
     agg = df.groupby("label", sort=False)[["PAD_rgb", "PAD_depth", "MMD2_rgb", "MMD2_depth", "gap"]].mean().loc[order]
@@ -169,6 +181,7 @@ def fig_pad(df: pd.DataFrame) -> None:
 
 
 def fig_tsne(runs: list[tuple[str, str]]) -> None:
+    """t-SNE embedding for visual inspection only (not used for any quantitative claim)."""
     from sklearn.manifold import TSNE
     fig, axes = plt.subplots(len(runs), 2, figsize=(8.4, 4.0 * len(runs)))
     for i, (run, label) in enumerate(runs):

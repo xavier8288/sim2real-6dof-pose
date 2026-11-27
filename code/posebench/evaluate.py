@@ -29,15 +29,19 @@ from .metrics import pose_errors, recall_table
 from .models import RGBDPoseNet
 from .objects import ObjectBank
 
+# visible-fraction bins for the occlusion breakdown (paper Fig. 3); 1.01 so that fully visible (1.0) is included
 VISIB_BINS = [0.1, 0.3, 0.5, 0.7, 0.9, 1.01]
 
 
 class Evaluator:
+    """Runs a model over a crop cache and computes per-instance pose errors and AR summaries."""
+
     def __init__(self, cfg: dict, device: torch.device):
         self.cfg = cfg
         self.device = device
         ds = BopDataset(resolve(cfg["data"]["root"]))
         ev = cfg["eval"]
+        # metrics use every mesh vertex and a fine symmetry discretisation (1 degree), unlike the losses
         self.full = ObjectBank.build(ds, cfg["objects"], 0, ev["metric_sym_steps"]).to(device)
         self.sampled = ObjectBank.build(ds, cfg["objects"], ev["metric_points"], 1).to(device)
 
@@ -46,6 +50,7 @@ class Evaluator:
             save_features: bool = False, indices: np.ndarray | None = None) -> tuple[pd.DataFrame, dict, np.ndarray | None]:
         bank = self.full
         dset = CropDataset(resolve(cache), bank.index, indices=indices, train=False, seed=self.cfg["seed"])
+        # optional random subset (seeded) for quick evaluations
         if limit and limit < len(dset):
             rng = np.random.default_rng(self.cfg["seed"])
             dset.indices = np.sort(rng.choice(dset.indices, limit, replace=False))
@@ -58,6 +63,8 @@ class Evaluator:
             b = {k: v.to(self.device, non_blocking=True) for k, v in b.items()}
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.cfg["train"]["amp"]):
                 out = model(b["rgb"], b["depth"], b["obj_idx"], return_features=save_features)
+            # decode network outputs to a camera-frame pose: translation first, since the allocentric -> camera
+            # rotation conversion depends on the viewing ray through the predicted centre
             t_e = decode_translation(out["trans"], b["K"], b["box"], b["d_ref"])
             R_e = allo_to_ego(out["R_allo"], t_e)
             err = pose_errors(R_e, t_e, b["R"], b["t"], b["K"], b["obj_idx"], self.full, self.sampled)
@@ -71,6 +78,7 @@ class Evaluator:
                 "sym_class": np.asarray(bank.sym_class)[oi],
                 "diameter": bank.diameters[b["obj_idx"]].cpu().numpy(),
                 "img_w": b["img_w"].cpu().numpy(), "visib": b["visib"].cpu().numpy(),
+                # confidence = minus the predicted log error scale (higher = expects a smaller error)
                 "confidence": (-out["log_scale"]).float().cpu().numpy(),
                 **{k: v.float().cpu().numpy() for k, v in err.items()},
             }))
@@ -91,6 +99,10 @@ class Evaluator:
 def evaluate_run(run_dir: Path, cache: str | None = None, tag: str = "", limit: int | None = None,
                  save_features: bool | None = None, model: torch.nn.Module | None = None,
                  indices: np.ndarray | None = None) -> dict:
+    """Evaluate a run (its saved checkpoint, or an in-memory model) and write per_instance/metrics files.
+
+    tag distinguishes outputs on other caches, e.g. tag="sim" for the held-out synthetic set.
+    """
     cfg = yaml.safe_load(open(run_dir / "config.yaml"))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if model is None:

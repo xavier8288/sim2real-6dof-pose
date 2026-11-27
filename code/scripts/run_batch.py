@@ -27,14 +27,17 @@ from pathlib import Path
 
 import yaml
 
+# make `import posebench` work when this file is run as a script from any working directory
 CODE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE))
 from posebench.config import FINAL_DIR  # noqa: E402
 
-PY = sys.executable
+PY = sys.executable  # jobs run with the same Python (venv) as this runner
 
 
 class BatchRunner:
+    """Runs the jobs of one batch file in order, one subprocess per job."""
+
     def __init__(self, batch_file: Path, hours: float, run_est_min: float):
         self.spec = yaml.safe_load(open(batch_file))
         self.batch = batch_file.stem
@@ -53,10 +56,12 @@ class BatchRunner:
 
     @staticmethod
     def _done(name: str) -> bool:
+        """A training run is complete once both its real-test and synthetic-val metrics exist."""
         d = FINAL_DIR / "results" / "runs" / name
         return (d / "metrics.json").is_file() and (d / "metrics_sim.json").is_file()
 
     def _estimate(self, job: dict) -> float:
+        """Expected job duration in seconds (used for the deadline check)."""
         if "cmd" in job:
             return float(job.get("est_min", 30)) * 60
         return (sum(self.durations) / len(self.durations)) if self.durations else self.run_est_s
@@ -76,6 +81,7 @@ class BatchRunner:
             if datetime.now() + timedelta(seconds=est) > self.deadline:
                 self._log({"event": "skip_deadline", "job": name, "est_min": round(est / 60, 1)})
                 continue
+            # a training job becomes: python -m posebench.train --set name=<job> <overrides...>
             cmd = [PY, *job["cmd"]] if "cmd" in job else \
                 [PY, "-m", "posebench.train", "--set", f"name={name}", *job.get("set", [])]
             self._log({"event": "start", "job": name, "est_min": round(est / 60, 1), "cmd": " ".join(cmd[1:])})

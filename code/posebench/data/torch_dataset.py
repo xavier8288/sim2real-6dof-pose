@@ -22,10 +22,16 @@ from .depth_noise import DepthNoiseInjector
 
 IMAGENET_MEAN = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
 IMAGENET_STD = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+# Used only if a crop has no valid depth at all (rare): a typical T-LESS working distance.
 DEPTH_FALLBACK_MM = 800.0
 
 
 def reference_depth(d: np.ndarray) -> float:
+    """Median valid depth in the central third of the crop (falls back to the whole crop, then a constant).
+
+    It is computed from the network *input* (after any injected noise), so it is available at test time; the
+    network then only predicts a small depth offset relative to it.
+    """
     s = d.shape[0]
     c = d[s // 3: 2 * s // 3, s // 3: 2 * s // 3]
     v = c[c > 0]
@@ -45,6 +51,12 @@ def select_fewshot(obj_ids: np.ndarray, k: int, seed: int) -> np.ndarray:
 
 
 class CropDataset(Dataset):
+    """One sample = one object crop. `indices` selects a subset of the cache (e.g. a K-shot set).
+
+    With train=True: random colour/blur/pixel-noise augmentation and fresh randomness each call. With
+    train=False: no augmentation, and any depth noise is seeded by (seed, index) so evaluation is repeatable.
+    """
+
     def __init__(self, cache_dir: str | Path, obj_index: dict[int, int], indices: np.ndarray | None = None,
                  train: bool = False, noise: DepthNoiseInjector | None = None, seed: int = 0):
         self.dir = Path(cache_dir)
@@ -77,6 +89,8 @@ class CropDataset(Dataset):
         j = int(self.indices[i])
         arr = self._open()
         rng = np.random.default_rng() if self.train else np.random.default_rng([self.seed, j])
+        # 1) read the crop; 2) optional synthetic depth artefacts (paper RQ2); 3) RGB augmentation;
+        # 4) normalise RGB; 5) build the 2-channel depth input relative to the reference depth
         rgb = torch.from_numpy(np.array(arr["rgb"][j])).permute(2, 0, 1)  # copy out of the read-only memmap
         depth = arr["depth"][j].astype(np.float32) * self.depth_unit
         if self.noise is not None and self.noise.enabled:
@@ -90,6 +104,8 @@ class CropDataset(Dataset):
 
         d_ref = reference_depth(depth)
         valid = depth > 0
+        # depth relative to d_ref in units of 100 mm, clipped to +-3 (background far behind the object saturates);
+        # missing pixels are 0 here and flagged 0 in the second (validity) channel
         dn = np.where(valid, np.clip((depth - d_ref) / Z_SCALE_MM, -3, 3), 0.0).astype(np.float32)
         depth_in = torch.from_numpy(np.stack([dn, valid.astype(np.float32)]))
 

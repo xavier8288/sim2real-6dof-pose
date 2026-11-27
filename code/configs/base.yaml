@@ -1,5 +1,7 @@
 # Base configuration. Experiments override fields via `--set a.b=value` or a small YAML passed with --config.
 # Paths are relative to the Final/ directory.
+# RQ labels below are the CODE names: RQ1 = rotation loss, RQ2 = few-shot fine-tuning (paper RQ3),
+# RQ3 = depth-artefact injection (paper RQ2).
 name: base
 seed: 0
 objects: [1, 4, 5, 18, 20, 21]   # 2 x continuous (1, 4), 2 x discrete 2-fold (5, 20), 2 x no symmetry (18, 21); see notes/01_data_preparation.md
@@ -35,14 +37,14 @@ train:
   lr: 3.0e-4
   weight_decay: 1.0e-4
   warmup: 500
-  workers: 8
+  workers: 8               # DataLoader worker processes
   amp: true                # bf16 autocast
   init_from: null          # checkpoint path (RQ2 fine-tuning)
   regime: full             # full | partial | frozen | l2sp
   l2sp_weight: 1.0e-3
   log_every: 100
-  loss_points: 500
-  loss_sym_steps: 36
+  loss_points: 500         # model points used by the point-matching losses
+  loss_sym_steps: 36       # discretisation of continuous symmetries in the loss (10 degrees)
 
 eval:
   batch_size: 64

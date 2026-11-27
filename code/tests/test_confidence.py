@@ -1,3 +1,5 @@
+"""Unit tests for posebench.confidence: correctness labels, AUROC, ECE, isotonic calibration and bootstrap
+index replicates."""
 import numpy as np
 
 from posebench.confidence import (IsotonicCalibrator, auroc, correct_label, crossfit_probs, ece,

@@ -29,6 +29,8 @@ ROT_LOSSES = ("quat_mse", "geodesic", "pm", "pm_sym")
 def point_error_sym(R_pred: torch.Tensor, R_gt: torch.Tensor, points: torch.Tensor, sym: torch.Tensor,
                     diam: torch.Tensor) -> torch.Tensor:
     """min_S mean_x ||R_pred x - R_gt(S_R x + S_t)||_1 / d.  points (B,N,3), sym (B,S,4,4), diam (B,) -> (B,)."""
+    # Rotate the model points by the prediction, and by the ground truth composed with every symmetry S;
+    # the loss is the L1 point distance to the *closest* symmetric copy, so any equivalent pose costs zero.
     xp = points @ R_pred.transpose(1, 2)  # (B,N,3)
     xs = points[:, None] @ sym[:, :, :3, :3].transpose(2, 3) + sym[:, :, None, :3, 3]  # (B,S,N,3)
     xg = xs @ R_gt[:, None].transpose(2, 3)  # (B,S,N,3)
@@ -38,6 +40,8 @@ def point_error_sym(R_pred: torch.Tensor, R_gt: torch.Tensor, points: torch.Tens
 
 @dataclass
 class LossConfig:
+    """Loss selection and weights (defaults = base.yaml; weights are not re-tuned per rotation loss)."""
+
     rot: str = "pm_sym"
     w_rot: float = 1.0
     w_xy: float = 10.0
@@ -46,6 +50,8 @@ class LossConfig:
 
 
 class PoseLoss:
+    """Total loss = w_rot * rotation + translation + w_conf * confidence NLL (batch means)."""
+
     def __init__(self, cfg: LossConfig, bank: ObjectBank):
         if cfg.rot not in ROT_LOSSES:
             raise ValueError(cfg.rot)
@@ -56,14 +62,17 @@ class PoseLoss:
         self.sym_rot[..., :3, 3] = 0.0
 
     def rotation(self, R_pred: torch.Tensor, R_gt: torch.Tensor, obj_idx: torch.Tensor) -> torch.Tensor:
+        """Per-sample rotation loss (B,) of the configured kind (paper RQ1 ablation)."""
         kind = self.cfg.rot
         if kind == "quat_mse":
             qp, qg = matrix_to_quaternion(R_pred), matrix_to_quaternion(R_gt)
+            # q and -q encode the same rotation, so the smaller of the two distances is used
             return torch.minimum((qp - qg).pow(2).sum(1), (qp + qg).pow(2).sum(1))
         if kind == "geodesic":
             return geodesic_angle(R_pred, R_gt)
         pts, d = self.bank.points[obj_idx], self.bank.diameters[obj_idx]
         if kind == "pm":
+            # plain PM = symmetry-aware PM with the identity as the only "symmetry"
             sym = torch.eye(4, device=R_pred.device).expand(len(obj_idx), 1, 4, 4)
         else:
             sym = self.sym_rot[obj_idx]
@@ -74,6 +83,8 @@ class PoseLoss:
         l_rot = self.rotation(R_pred, R_allo_gt, obj_idx)
         dt = (out["trans"] - trans_gt).abs()
         l_trans = self.cfg.w_xy * (dt[:, 0] + dt[:, 1]) + self.cfg.w_z * dt[:, 2]
+        # e = current symmetry-aware point error, computed without gradient so that the confidence term cannot
+        # push the pose; the network learns s = log(expected e), i.e. confidence c = -s at test time
         with torch.no_grad():
             e = point_error_sym(R_pred, R_allo_gt, self.bank.points[obj_idx], self.sym_rot[obj_idx],
                                 self.bank.diameters[obj_idx])

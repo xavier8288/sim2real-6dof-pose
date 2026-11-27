@@ -1,5 +1,8 @@
 """RQ2 analysis: few-shot real-data fine-tuning (mixed real/synthetic batches) and few-shot recalibration.
 
+Naming: this is RQ3 in the paper (Section 4.4, Fig. 5 = fig_rq2_ar_vs_k.png, Fig. 6 = fig_rq2_calibration.png);
+code and result folders keep the original name "rq2".
+
 Cells: source {clean, combined} x K {0, 5, 10, 20, 50} x regime {full, partial, frozen, l2sp} x seed {0, 1, 2}.
 K = 0 is the source model itself (shared by all regimes). Seed s = source model of seed s + K-shot set of seed s.
 
@@ -62,12 +65,14 @@ RUNS = FINAL_DIR / "results" / "runs"
 
 
 def source_run(source: str, seed: int) -> str:
+    """Run directory of the K = 0 source model (clean = pm_sym loss study; combined = noise study)."""
     if source == "clean":
         return "baseline_pm_sym_s0" if seed == 0 else f"rq1_pm_sym_s{seed}"
     return f"rq3_combined_s{seed}"
 
 
 def run_name(source: str, regime: str, k: int, seed: int) -> str:
+    """Run directory of one cell and seed; K = 0 maps to the source model."""
     return source_run(source, seed) if k == 0 else f"rq2_{source}_{regime}_k{k}_s{seed}"
 
 
@@ -75,10 +80,12 @@ Cell = tuple  # (source, regime, k); K=0 cells use regime "full" as the canonica
 
 
 def all_cells() -> list[Cell]:
+    """2 sources at K = 0, plus 2 sources x 4 K x 4 regimes fine-tuned cells (34 cells)."""
     return [(s, "full", 0) for s in SOURCES] + [(s, r, k) for s in SOURCES for k in KS for r in REGIMES]
 
 
 def _boot_p(diff_reps: np.ndarray) -> float:
+    """Two-sided bootstrap p-value for H0: difference = 0 (smallest value about 2 / n_replicates)."""
     d = diff_reps[np.isfinite(diff_reps)]
     return float(min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean()))) if d.size else float("nan")
 
@@ -111,6 +118,7 @@ class RunSet:
             assert (df["index"].to_numpy() == self.ref["index"].to_numpy()).all(), "runs are not instance-aligned"
 
     def mat(self, c: Cell, col: str = "s") -> np.ndarray:
+        """(n_seeds, n_instances) matrix of one per-instance column."""
         return np.stack([self.runs[(c, s)][col].to_numpy(np.float64) for s in SEEDS])
 
     def y(self, c: Cell, seed: int, tau: float) -> np.ndarray:
@@ -125,6 +133,7 @@ class RunSet:
 
 
 def available_cells() -> list[Cell]:
+    """Cells with results for every seed and both domains (lets the analysis run while batches are running)."""
     ok = []
     for c in all_cells():
         files = [RUNS / run_name(*c, s) / f"per_instance{suf}.csv" for s in SEEDS for suf, _ in DOMAINS.values()]
@@ -139,6 +148,8 @@ def available_cells() -> list[Cell]:
 
 
 class RQ2Analysis:
+    """A. accuracy of every fine-tuning cell; B. fine-tuning vs recalibration for confidence."""
+
     def __init__(self, n_boot: int, n_conf_boot: int):
         self.n_boot, self.n_conf_boot = n_boot, n_conf_boot
         self.cells = available_cells()
@@ -190,6 +201,7 @@ class RQ2Analysis:
         return pd.DataFrame(rows)
 
     def families(self) -> dict[str, tuple[list[str], list[tuple[Cell, Cell]]]]:
+        """Declared comparison families: name -> (domains, [(A, B), ...]). Holm is applied per family and domain."""
         f = {
             "ft_vs_source": (["real", "sim"], [((s, r, k), self.k0(s)) for s in SOURCES for k in KS
                                                 for r in REGIMES]),
@@ -224,6 +236,7 @@ class RQ2Analysis:
 
     # ================================================================ B. confidence
     def _rtrain(self, source: str, seed: int) -> pd.DataFrame:
+        """The source model's predictions on the whole real few-shot pool (written by --prep)."""
         df = pd.read_csv(RUNS / source_run(source, seed) / "per_instance_rtrain.csv")
         meta = np.load(FINAL_DIR / FEWSHOT_CACHE / "meta.npz")
         assert (df["index"].to_numpy() == np.arange(len(meta["obj_id"]))).all(), "rtrain rows not cache-ordered"
@@ -248,6 +261,8 @@ class RQ2Analysis:
             key = ("sim_cal", c[0], c[1] if c[2] else "none", c[2])
             probs[(*key, seed, tau)] = p
             rows.append(self._conf_row(key, seed, tau, c_real, y_real, p))
+            # recalibration-only baseline: fit the isotonic map on the source model's own predictions for exactly
+            # the K-shot frames that fine-tuning would use, then apply it to the real test predictions
             if c[2] == 0 and have_rtrain:  # recalibration-only baseline for every K, from the K=0 source
                 rt = self._rtrain(c[0], seed)
                 y_rt = correct_label(rt.mssd.to_numpy(), rt.diameter.to_numpy(), tau)
@@ -258,6 +273,7 @@ class RQ2Analysis:
                     key = ("recal_only", c[0], "none", k)
                     probs[(*key, seed, tau)] = pk
                     r = self._conf_row(key, seed, tau, c_real, y_real, pk)
+                    # success rate in the fitting frames: the map inherits it (source of the residual prior shift)
                     r["fit_base_rate"] = float(y_rt[pos].mean())
                     rows.append(r)
         return pd.DataFrame(rows), probs
@@ -317,6 +333,7 @@ class RQ2Analysis:
         return {k: i for i, k in enumerate(K_ALL)}
 
     def fig_ar_vs_k(self, summ: pd.DataFrame) -> None:
+        """Paper Fig. 5: AR vs K per regime; columns = source model, rows = real / synthetic."""
         fig, axes = plt.subplots(2, 2, figsize=(10, 6.6), sharex=True, sharey="row")
         xp = self._xpos()
         for col, src in enumerate(SOURCES):
@@ -354,6 +371,7 @@ class RQ2Analysis:
         plt.close(fig)
 
     def fig_calibration(self, conf: pd.DataFrame) -> None:
+        """Paper Fig. 6: real ECE when the K frames are used for fine-tuning vs only for recalibration."""
         c = conf[conf.tau == PRIMARY_TAU].groupby(["method", "source", "regime", "K"]).ECE.mean().reset_index()
         fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
         xp = self._xpos()

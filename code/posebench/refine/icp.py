@@ -1,5 +1,8 @@
 """Trimmed point-to-point ICP refinement of a predicted 6D pose against the observed depth of the crop.
 
+Used in paper Section 4.6. Two implementations of the same algorithm: ICPRefiner (one instance at a time, simple
+reference used by the unit tests) and BatchedICPRefiner (padded batches on the GPU, used for the experiments).
+
 Per instance:
   scene points  S: the crop's valid depth pixels back-projected to camera coordinates (mm), using the crop box and
                 K (crop pixel x <-> image u = (x - out/2) * size/out + cx). Restricted to a depth window of one object
@@ -39,7 +42,11 @@ class ICPConfig:
     translation_only: bool = False  # keep R fixed; update t by the trimmed mean residual (BatchedICPRefiner only)
 
     def tau(self, k: int) -> float:
-        """Trimming threshold (x diameter) used in iteration k = 1, 2, ..."""
+        """Trimming threshold (x diameter) used in iteration k = 1, 2, ...
+
+        Starts loose (0.2d) so that a coarse initial pose still finds correspondences, then tightens
+        geometrically to 0.05d so that outliers (clutter, flying pixels) are rejected near convergence.
+        """
         if k >= self.tau_decay_iters:
             return self.tau_end
         r = (self.tau_end / self.tau_start) ** (1.0 / (self.tau_decay_iters - 1))
@@ -48,9 +55,11 @@ class ICPConfig:
 
 def kabsch(A: torch.Tensor, B: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """R, t minimising sum ||R a_i + t - b_i||^2 (A, B: (n, 3))."""
+    # centre both point sets; the rotation comes from the SVD of the cross-covariance matrix H
     ca, cb = A.mean(0), B.mean(0)
     H = (A - ca).T @ (B - cb)
     U, _, Vt = torch.linalg.svd(H)
+    # d = -1 would give a reflection (det = -1); flipping the last singular direction forces a proper rotation
     d = torch.sign(torch.det(Vt.T @ U.T))
     D = torch.diag(torch.stack([torch.ones_like(d), torch.ones_like(d), d]))
     R = Vt.T @ D @ U.T
@@ -59,6 +68,7 @@ def kabsch(A: torch.Tensor, B: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor
 
 def backproject(depth_mm: np.ndarray, box: np.ndarray, K: np.ndarray, out_size: int) -> tuple[np.ndarray, np.ndarray]:
     """Crop depth (out, out) -> (M, 3) camera points (mm) and the flat pixel indices they come from."""
+    # crop pixel -> original image pixel (inverse of the crop affine), then pinhole back-projection with depth z
     cx, cy, size = box
     s = size / out_size
     ys, xs = np.nonzero(depth_mm > 0)
@@ -89,6 +99,8 @@ class BatchedICPRefiner:
         self.cfg, self.dev = cfg, device
 
     def visible(self, P, Mval, K, box, diam):
+        """(b, n) mask of model points that face the camera: project them to a coarse grid over the crop, keep the
+        nearest depth per cell (z-buffer), and accept points within vis_eps * diameter behind that front."""
         b, n, _ = P.shape
         g = self.cfg.vis_grid
         z = P[..., 2].clamp_min(1e-6)
@@ -98,6 +110,7 @@ class BatchedICPRefiner:
         gy = ((v - box[:, 1, None]) / box[:, 2, None] * g + g / 2).floor().long()
         inside = Mval & (gx >= 0) & (gx < g) & (gy >= 0) & (gy < g) & (P[..., 2] > 0)
         cell = gy.clamp(0, g - 1) * g + gx.clamp(0, g - 1) + torch.arange(b, device=P.device)[:, None] * g * g
+        # one flat z-buffer for the whole batch: each instance owns g*g consecutive cells
         zmin = torch.full((b * g * g,), float("inf"), device=P.device)
         zmin = zmin.scatter_reduce(0, cell[inside], P[..., 2][inside], reduce="amin")
         return inside & (P[..., 2] <= zmin[cell] + self.cfg.vis_eps * diam[:, None])
@@ -108,15 +121,17 @@ class BatchedICPRefiner:
         diam (b,). Returns {k: {R, t, fitness, rmse, n_pairs, n_scene}} with (b,) / (b,3,3) numpy arrays."""
         cfg = self.cfg
         R, t = R0.clone(), t0.clone()
+        # crude segmentation: keep scene points within one diameter (in depth) of the initial object centre
         Sval = Sval & ((S[..., 2] - t[:, 2, None]).abs() < cfg.window * diam[:, None])
         n_scene = Sval.sum(1)
         out, n_pairs = {}, torch.zeros(len(R), device=R.device)
-        big = 1e9
+        big = 1e9  # distance assigned to padded/invisible points so they are never the nearest neighbour
         for k in range(max(cfg.report_iters) + 1):
             P = M @ R.transpose(1, 2) + t[:, None]
             vis = self.visible(P, Mval, K, box, diam)
             D = torch.cdist(S, P)                                   # (b, ms, nm)
             D = D.masked_fill(~vis[:, None, :], big).masked_fill(~Sval[..., None], big)
+            # record the pose and its fitness before the update of iteration k (k = 0: the network's own pose)
             if k in cfg.report_iters:
                 dm = D.min(1).values                                # per visible model point: nearest scene point
                 inl = (dm < cfg.tau_end * diam[:, None]) & vis
@@ -132,9 +147,11 @@ class BatchedICPRefiner:
             d, nn = D.min(2)                                        # per scene point: nearest visible model point
             keep = (d < cfg.tau(k + 1) * diam[:, None]) & Sval
             n_pairs = keep.sum(1).float()
+            # instances with too few correspondences keep their pose (identity update) for this iteration
             ok = (n_pairs >= cfg.min_pairs) & (vis.sum(1) >= cfg.min_pairs)
             A = torch.gather(P, 1, nn[..., None].expand(-1, -1, 3))
             if cfg.translation_only:
+                # translation-only variant: shift by the mean residual of the kept pairs, rotation unchanged
                 w = keep.float()[..., None]
                 dt = ((S - A) * w).sum(1) / w.sum(1).clamp_min(1.0)
                 dR = torch.eye(3, device=R.device).expand(len(R), 3, 3).contiguous()
@@ -143,12 +160,15 @@ class BatchedICPRefiner:
             eye = torch.eye(3, device=R.device).expand_as(dR)
             dR = torch.where(ok[:, None, None], dR, eye)
             dt = torch.where(ok[:, None], dt, torch.zeros_like(dt))
+            # compose the increment with the current pose: x -> dR (R x + t) + dt
             R, t = dR @ R, (dR @ t[..., None])[..., 0] + dt
             n_pairs = torch.where(ok, n_pairs, torch.zeros_like(n_pairs))
         return out
 
 
 class ICPRefiner:
+    """Unbatched reference implementation (one instance, NumPy inputs); see the module docstring."""
+
     def __init__(self, cfg: ICPConfig, device: torch.device):
         self.cfg, self.dev = cfg, device
 
@@ -166,6 +186,7 @@ class ICPRefiner:
         return inside & (P[:, 2] <= zmin[cell] + self.cfg.vis_eps * diameter)
 
     def fitness(self, P_vis: torch.Tensor, S: torch.Tensor, diameter: float) -> tuple[float, float]:
+        """(fraction of visible model points within tau_end*d of a scene point, RMSE of those inlier distances)."""
         if P_vis.shape[0] == 0 or S.shape[0] == 0:
             return 0.0, float("nan")
         d = torch.cdist(P_vis, S).min(1).values

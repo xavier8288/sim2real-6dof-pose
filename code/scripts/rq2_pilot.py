@@ -1,4 +1,4 @@
-"""RQ2 pilot: choose the fine-tuning iteration budget WITHOUT touching the real test set.
+"""RQ2 pilot (paper RQ3): choose the fine-tuning iteration budget WITHOUT touching the real test set.
 
 Fine-tunes the clean pm_sym seed-0 model on K=20 real frames per object (fewshot_seed 0) for each
 regime x budget, and scores every run on held-out real-train frames (train_primesense) that are > MIN_DEG
@@ -37,6 +37,7 @@ FT = ["train.lr=1.0e-4", "train.batch_size=64", "train.warmup=50", f"train.init_
 
 
 def holdout(cfg: dict) -> np.ndarray:
+    """Indices (into the real-train cache) of frames > MIN_DEG away from every K-shot training frame."""
     cache = resolve(cfg["data"]["fewshot_cache"])
     meta = np.load(cache / "meta.npz")
     obj = meta["obj_id"]
@@ -47,6 +48,7 @@ def holdout(cfg: dict) -> np.ndarray:
 
 
 def score(run_dir: Path, idx: np.ndarray, cfg: dict, model=None) -> dict:
+    """AR on the held-out real-train frames (model selection) and on held-out synthetic data (forgetting)."""
     rt = evaluate_run(run_dir, cache=cfg["data"]["fewshot_cache"], tag="rtval", indices=idx, model=model)
     sim = evaluate_run(run_dir, cache=cfg["data"]["sim_val_cache"], tag="sim", model=model)
     return {"AR_rtval": rt["overall"]["AR"], "AR_sim": sim["overall"]["AR"]}
@@ -69,6 +71,7 @@ def main() -> None:
                "min_deg": MIN_DEG, "k_max": K_MAX, "seeds": SEEDS}, open(out / "pilot_holdout.json", "w"), indent=1)
     print("held-out real-train frames:", idx.size, flush=True)
 
+    # row 0: the un-fine-tuned source model, evaluated through a copy of its run directory
     rows = []
     src_dir = FINAL_DIR / "results" / "runs" / "baseline_pm_sym_s0"
     tmp = FINAL_DIR / "results" / "runs" / "pilot_rq2_source"

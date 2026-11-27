@@ -1,5 +1,7 @@
 """Generate the RQ2 few-shot fine-tuning batch files (agreed design, 2026-11-15).
 
+Naming: "RQ2" here is the code/run name of the few-shot study, which is RQ3 in the paper.
+
 Grid: source {clean, combined} x K {5, 10, 20, 50} x regime {full, partial, frozen, l2sp} x seed {0, 1, 2} = 96 runs.
 Seed s fine-tunes the source model of seed s on the K-shot set drawn with fewshot_seed s (nested in K), so seed
 variation covers both source-training and frame-sampling randomness. K = 0 is the source model itself.
@@ -17,6 +19,7 @@ from pathlib import Path
 import yaml
 
 CODE = Path(__file__).resolve().parents[1]
+# source models (trained with pm_sym on clean or combined-noise synthetic data), one per seed
 SOURCES = {
     "clean": {0: "baseline_pm_sym_s0", 1: "rq1_pm_sym_s1", 2: "rq1_pm_sym_s2"},
     "combined": {s: f"rq3_combined_s{s}" for s in (0, 1, 2)},
@@ -30,6 +33,7 @@ NOISE = {"clean": [], "combined": ["data.noise.modes=combined"]}
 
 
 def jobs(source: str, iters: int) -> list[dict]:
+    """One job per (seed, K, regime); every job is a posebench.train run with fine-tuning overrides."""
     out = []
     for s in SEEDS:
         ck = f"results/runs/{SOURCES[source][s]}/checkpoints/last.pt"

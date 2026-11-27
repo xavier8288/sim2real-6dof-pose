@@ -21,6 +21,7 @@ import torch
 
 from ..objects import ObjectBank
 
+# BOP thresholds: MSSD in fractions of the object diameter, MSPD in pixels (for a 640 px wide image)
 MSSD_TAUS = np.arange(0.05, 0.501, 0.05)
 MSPD_TAUS = np.arange(5, 51, 5)
 
@@ -35,6 +36,8 @@ def _project(X: torch.Tensor, K: torch.Tensor) -> torch.Tensor:
 def pose_errors(R_e, t_e, R_g, t_g, K, obj_idx, full: ObjectBank, sampled: ObjectBank,
                 chunk_elems: float = 4e7) -> dict[str, torch.Tensor]:
     """All inputs are (B, ...) tensors on the same device as the banks. Returns dict of (B,) tensors."""
+    # `full` = all mesh vertices + fine symmetry set (exact evaluation); `sampled` = point subset for ADD(-S).
+    # The (batch x symmetries x vertices) tensors are large, so the batch is processed in chunks.
     B = R_e.shape[0]
     S, N = full.sym.shape[1], full.points.shape[1]
     step = max(1, int(chunk_elems // (S * N)))
@@ -49,6 +52,7 @@ def pose_errors(R_e, t_e, R_g, t_g, K, obj_idx, full: ObjectBank, sampled: Objec
         Pe = X @ Re.transpose(1, 2) + te[:, None]  # (b,N,3)
         Xs = X[:, None] @ Sy[:, :, :3, :3].transpose(2, 3) + Sy[:, :, None, :3, 3]  # (b,S,N,3)
         Pg = Xs @ Rg[:, None].transpose(2, 3) + tg[:, None, None]  # (b,S,N,3)
+        # max over vertices (worst point), then min over symmetries (best equivalent ground truth)
         out["mssd"].append((Pe[:, None] - Pg).norm(dim=-1).amax(-1).amin(-1))
         ue, ug = _project(Pe, Kc), _project(Pg, Kc[:, None])
         out["mspd"].append((ue[:, None] - ug).norm(dim=-1).amax(-1).amin(-1))
@@ -68,6 +72,7 @@ def pose_errors(R_e, t_e, R_g, t_g, K, obj_idx, full: ObjectBank, sampled: Objec
 
 
 def recall_table(df: pd.DataFrame, group: str | None = None) -> pd.DataFrame:
+    # recall at a threshold = fraction of instances whose error is below it; AR averages over the thresholds
     """df columns: mssd, mspd, add, adds, diameter, img_w, sym_class (+ group). Returns AR summary rows."""
 
     def summarize(g: pd.DataFrame) -> pd.Series:

@@ -1,3 +1,5 @@
+"""Unit tests for the data pipeline: each depth-noise mode (holes hit the target ratio, flying pixels stay on
+the boundary, Gaussian std, low-res blocks), robust reference depth and K-shot sampling."""
 import numpy as np
 
 from posebench.data.depth_noise import DepthNoiseConfig, DepthNoiseInjector

@@ -1,4 +1,4 @@
-"""Confidence-as-failure-detector metrics (RQ3).
+"""Confidence-as-failure-detector metrics (code "RQ3" = paper RQ2; also used for paper RQ3 recalibration).
 
 A pose is labelled correct if MSSD < tau x object diameter (primary tau = 0.2, sensitivity tau = 0.1). The network's
 confidence score (higher = more confident) is evaluated as:
@@ -16,18 +16,22 @@ import numpy as np
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 
+# coverage = fraction of poses kept after rejecting the least confident ones (0.05, 0.10, ..., 1.00)
 COVERAGE_GRID = np.round(np.arange(0.05, 1.0001, 0.05), 2)
 
 
 def correct_label(mssd: np.ndarray, diameter: np.ndarray, tau: float) -> np.ndarray:
+    """1 if the pose is correct (MSSD < tau * diameter), else 0."""
     return (np.asarray(mssd) < tau * np.asarray(diameter)).astype(np.int8)
 
 
 def auroc(conf: np.ndarray, y: np.ndarray) -> float:
+    """Probability that a random correct pose has higher confidence than a random wrong one (NaN if one class)."""
     return float(roc_auc_score(y, conf)) if 0 < y.sum() < y.size else float("nan")
 
 
 def auprc(conf: np.ndarray, y: np.ndarray) -> float:
+    """Average precision of retrieving correct poses ranked by confidence."""
     return float(average_precision_score(y, conf)) if y.sum() > 0 else float("nan")
 
 
@@ -40,6 +44,10 @@ def selective_precision(conf: np.ndarray, y: np.ndarray, grid: np.ndarray = COVE
 
 
 def ece(p: np.ndarray, y: np.ndarray, n_bins: int = 10) -> float:
+    """Expected calibration error: sum over equal-width bins of (bin share) * |observed rate - mean p|.
+
+    0 = perfectly calibrated; e.g. 0.35 = predicted probabilities are off by 35 points on average.
+    """
     edges = np.linspace(0, 1, n_bins + 1)
     b = np.clip(np.digitize(p, edges[1:-1]), 0, n_bins - 1)
     tot = 0.0
@@ -51,6 +59,7 @@ def ece(p: np.ndarray, y: np.ndarray, n_bins: int = 10) -> float:
 
 
 def reliability_bins(p: np.ndarray, y: np.ndarray, n_bins: int = 10) -> list[dict]:
+    """Per-bin mean predicted probability vs observed success rate (points of a reliability diagram)."""
     edges = np.linspace(0, 1, n_bins + 1)
     b = np.clip(np.digitize(p, edges[1:-1]), 0, n_bins - 1)
     return [{"bin": i, "p_mean": float(p[b == i].mean()), "y_mean": float(y[b == i].mean()), "n": int((b == i).sum())}
@@ -63,6 +72,8 @@ class IsotonicCalibrator:
     def __init__(self):
         self.iso = IsotonicRegression(y_min=0.0, y_max=1.0, increasing=True, out_of_bounds="clip")
 
+    # Isotonic regression = best-fitting non-decreasing step function; it keeps the confidence ranking
+    # (AUROC unchanged) and makes no parametric assumption about the score -> probability curve.
     def fit(self, conf: np.ndarray, y: np.ndarray) -> "IsotonicCalibrator":
         self.iso.fit(np.asarray(conf, np.float64), np.asarray(y, np.float64))
         return self
@@ -74,6 +85,7 @@ class IsotonicCalibrator:
 def crossfit_probs(conf: np.ndarray, y: np.ndarray, clusters: np.ndarray, seed: int = 0) -> np.ndarray:
     """2-fold image-level cross-fitted calibrated probabilities (for an honest in-domain ECE)."""
     rng = np.random.default_rng(seed)
+    # whole images are assigned to a fold, so instances of one image never sit on both sides
     fold_of_cluster = rng.integers(0, 2, int(clusters.max()) + 1)
     fold = fold_of_cluster[clusters]
     p = np.empty(conf.size)

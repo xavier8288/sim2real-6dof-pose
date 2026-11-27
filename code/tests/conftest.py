@@ -1,3 +1,5 @@
+"""Shared pytest helpers: puts code/ on sys.path, generates random rotations, and provides session fixtures
+that load the local T-LESS copy and build ObjectBanks (metric/loss tests need Final/data/tless)."""
 import sys
 from pathlib import Path
 

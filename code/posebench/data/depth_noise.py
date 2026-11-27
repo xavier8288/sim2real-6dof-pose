@@ -1,4 +1,7 @@
-"""Physically motivated depth-artifact injection for structured-light sensors (RQ3).
+"""Physically motivated depth-artifact injection for structured-light sensors (code "RQ3" = paper RQ2).
+
+Applied on the fly to *synthetic* training crops only (never to real frames or to evaluation data), so the network
+sees depth that looks like the real Primesense sensor output.
 
 Modes (composable): "lowres", "gaussian", "holes", "flying". "combined" = all four, applied in that order.
 
@@ -31,7 +34,7 @@ MODES = ("lowres", "gaussian", "holes", "flying")
 @dataclass
 class DepthNoiseConfig:
     modes: tuple[str, ...] = ()
-    p_apply: float = 0.8  # per-sample probability of applying each enabled mode
+    p_apply: float = 0.8  # per-sample probability of applying each enabled mode (20% stay clean)
     gauss_a_mm: float = 0.5
     gauss_b_mm: float = 2.0
     hole_ratio_samples: np.ndarray | None = field(default=None, repr=False)  # empirical target hole ratios
@@ -39,6 +42,7 @@ class DepthNoiseConfig:
     hole_edge_bias: float = 0.6
     flying_p_max: float = 0.25
     flying_band_px: int = 2
+    # low-resolution factor range: set by visual comparison with real crops (the only uncalibrated parameter)
     lowres_f_min: float = 3.0
     lowres_f_max: float = 6.0
 
@@ -51,6 +55,7 @@ class DepthNoiseConfig:
         if "holes" in cfg.modes:
             import pandas as pd
             csv = final_dir / d.get("hole_stats_csv", "results/eda/instance_stats_train_primesense.csv")
+            # per-instance hole ratios measured by analysis/eda_tless.py on REAL TRAINING frames
             cfg.hole_ratio_samples = pd.read_csv(csv)["hole_ratio"].dropna().to_numpy()
         for m in cfg.modes:
             if m not in MODES:
@@ -59,6 +64,8 @@ class DepthNoiseConfig:
 
 
 class DepthNoiseInjector:
+    """Callable: injector(depth_mm, visible_mask, rng) -> noised depth (same shape, 0 = missing)."""
+
     def __init__(self, cfg: DepthNoiseConfig):
         self.cfg = cfg
 
@@ -78,11 +85,14 @@ class DepthNoiseInjector:
     def _lowres(self, d: np.ndarray, mask: np.ndarray, rng: np.random.Generator) -> np.ndarray:
         h, w = d.shape
         f = rng.uniform(self.cfg.lowres_f_min, self.cfg.lowres_f_max)
+        # shrink by f and enlarge back, both nearest-neighbour: the result is made of flat f x f blocks, keeps only
+        # depths that already existed (no blending across edges), and can drop structures thinner than ~f px
         small = cv2.resize(d, (max(2, round(w / f)), max(2, round(h / f))), interpolation=cv2.INTER_NEAREST)
         return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
 
     def _gaussian(self, d: np.ndarray, mask: np.ndarray, rng: np.random.Generator) -> np.ndarray:
         valid = d > 0
+        # per-pixel noise std grows quadratically with range (in metres); only valid pixels are perturbed
         sigma = self.cfg.gauss_a_mm + self.cfg.gauss_b_mm * (d / 1000.0) ** 2
         d[valid] += (rng.standard_normal(d.shape).astype(np.float32) * sigma)[valid]
         return d
@@ -96,6 +106,7 @@ class DepthNoiseInjector:
             return d
         h, w = d.shape
         r = self.cfg.hole_field_res
+        # low-frequency random field: a 6x6 random grid upsampled smoothly, so holes form connected blobs
         smooth = cv2.resize(rng.random((r, r)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
         # distance to the mask boundary, normalised to [0, 1]; small near the boundary
         m8 = mask.astype(np.uint8)
@@ -103,6 +114,8 @@ class DepthNoiseInjector:
         dist_out = cv2.distanceTransform(1 - m8, cv2.DIST_L2, 3)
         dist = np.minimum(np.where(mask, dist_in, dist_out), 0.25 * w) / (0.25 * w)
         score = (1 - self.cfg.hole_edge_bias) * smooth + self.cfg.hole_edge_bias * dist
+        # low score = near the boundary and/or low field value; the target-quantile threshold inside the mask makes
+        # exactly the target fraction of mask pixels holes
         thr = np.quantile(score[mask], min(target, 1.0))
         d[score <= thr] = 0.0
         return d
@@ -111,6 +124,7 @@ class DepthNoiseInjector:
         k = 2 * self.cfg.flying_band_px + 1
         kernel = np.ones((k, k), np.uint8)
         m8 = mask.astype(np.uint8)
+        # band = pixels within flying_band_px of the mask boundary (inside or outside)
         band = (cv2.dilate(m8, kernel) > 0) & ~(cv2.erode(m8, kernel) > 0)
         valid = d > 0
         cand = band & valid
@@ -122,5 +136,7 @@ class DepthNoiseInjector:
         p = rng.uniform(0.0, self.cfg.flying_p_max)
         pick = cand & (rng.random(d.shape) < p) & (fg < 1e6) & (bg > fg)
         alpha = rng.random(d.shape).astype(np.float32)
+        # a flying pixel lies between the near (object) and far (background) surface, as when the sensor's
+        # matching window straddles a depth edge
         d[pick] = (alpha * fg + (1 - alpha) * bg)[pick]
         return d

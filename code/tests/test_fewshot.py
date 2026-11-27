@@ -1,3 +1,5 @@
+"""Unit tests for K-shot sampling (nested, balanced) and the symmetry-aware hold-out used for fine-tuning
+model selection."""
 import numpy as np
 
 from posebench.data.fewshot import holdout_indices, sym_rotation_distance

@@ -1,4 +1,4 @@
-"""Fine-tuning regularisation regimes (RQ2).
+"""Fine-tuning regularisation regimes (code "RQ2" = paper RQ3, few-shot real-data adaptation).
 
   full     all parameters trainable
   partial  conv1/bn1/layer1/layer2 of both backbones frozen (generic low-level filters kept)
@@ -17,6 +17,7 @@ _PARTIAL = ("conv1", "bn1", "layer1", "layer2")
 
 
 def frozen_modules(model: nn.Module, regime: str) -> list[nn.Module]:
+    """Modules that the regime keeps fixed (empty for full and l2sp)."""
     if regime not in REGIMES:
         raise ValueError(regime)
     mods = []
@@ -29,6 +30,7 @@ def frozen_modules(model: nn.Module, regime: str) -> list[nn.Module]:
 
 
 def apply_freezing(model: nn.Module, regime: str) -> list[nn.Module]:
+    """Disable gradients of the frozen modules and return them (needed again by set_train_mode)."""
     mods = frozen_modules(model, regime)
     for m in mods:
         for p in m.parameters():
@@ -37,6 +39,7 @@ def apply_freezing(model: nn.Module, regime: str) -> list[nn.Module]:
 
 
 def set_train_mode(model: nn.Module, frozen: list[nn.Module]) -> None:
+    """model.train() would also update BatchNorm running statistics of frozen modules; put those back in eval."""
     model.train()
     for m in frozen:
         m.eval()

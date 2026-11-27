@@ -1,5 +1,7 @@
 """RQ1 analysis: does the rotation-loss formulation change sim-to-real pose accuracy, and where?
 
+Paper: Section 4.1 (baseline gap), Section 4.2, Table 3 and Fig. 3 (fig_rq1_by_visib.png).
+
 Inputs (all measured): results/runs/<run>/per_instance[_sim].csv for 4 losses x 3 seeds, and the cache metadata
 (scene_id, im_id) used to cluster instances by image.
 
@@ -45,11 +47,13 @@ DOMAIN_COLORS = {"real": SPLIT_COLORS["test_primesense"], "sim": SPLIT_COLORS["t
 
 
 def _bin_label(b: str) -> str:
+    """"[0.1, 0.3)" -> "0.1–0.3" for axis labels."""
     lo, hi = (float(v) for v in b.strip("[)").split(","))
     return f"{lo:.1f}–{min(hi, 1.0):.1f}"
 
 
 def run_name(loss: str, seed: int) -> str:
+    """Run directory of a (loss, seed) cell; the pm_sym seed-0 run doubles as the project baseline."""
     return "baseline_pm_sym_s0" if (loss, seed) == ("pm_sym", 0) else f"rq1_{loss}_s{seed}"
 
 
@@ -60,11 +64,12 @@ class RQ1Data:
         suffix, cache = DOMAINS[domain]
         self.domain = domain
         meta = np.load(FINAL_DIR / cache / "meta.npz")
+        # cluster = image (scene_id, im_id): the unit that the bootstrap resamples
         self.clusters = cluster_ids(np.stack([meta["scene_id"], meta["im_id"]], 1))
         self.runs: dict[tuple[str, int], pd.DataFrame] = {}
         for loss, seed in itertools.product(LOSSES, SEEDS):
             df = pd.read_csv(FINAL_DIR / "results" / "runs" / run_name(loss, seed) / f"per_instance{suffix}.csv")
-            df["s"] = instance_ar(df)
+            df["s"] = instance_ar(df)  # per-instance AR contribution; its mean is the run's AR
             self.runs[(loss, seed)] = df
         ref = self.runs[(LOSSES[0], 0)]
         assert len(ref) == len(self.clusters), "per-instance rows do not match the cache metadata"
@@ -78,10 +83,13 @@ class RQ1Data:
         return np.stack([self.runs[(loss, s)][col].to_numpy(np.float64) for s in SEEDS])
 
     def mask(self, group: str | None, value) -> np.ndarray:
+        """Boolean selector of the instances in one subgroup (all instances if group is None)."""
         return np.ones(len(self.ref), bool) if group is None else (self.ref[group] == value).to_numpy()
 
 
 class RQ1Analysis:
+    """Summaries, gap, pairwise tests and figures for the four rotation losses."""
+
     def __init__(self, n_boot: int):
         self.n_boot = n_boot
         self.data = {d: RQ1Data(d) for d in DOMAINS}
@@ -92,6 +100,7 @@ class RQ1Analysis:
 
     # ---------------------------------------------------------------- summaries
     def _summary_row(self, data: RQ1Data, loss: str, m: np.ndarray, boot: ClusterBootstrap) -> dict:
+        # AR = mean over seeds of each seed's AR; the CI bootstraps the seed-averaged per-instance scores
         S = data.seed_matrix(loss)[:, m]
         seed_ar = S.mean(1)
         lo, hi = boot.ci(S.mean(0))
@@ -126,6 +135,8 @@ class RQ1Analysis:
                 ("AR_MSSD", "AR_MSPD", "ADD(-S)_0.1d", "re_median_deg", "te_median_mm")}
 
     def gap(self) -> pd.DataFrame:
+        """sim - real AR per loss. The two test sets share no images, so each is bootstrapped independently
+        and the replicate differences give the CI."""
         rows = []
         boots = {d: ClusterBootstrap(self.data[d].clusters, self.n_boot, seed=1) for d in DOMAINS}
         for loss in LOSSES:
@@ -139,6 +150,8 @@ class RQ1Analysis:
 
     # ---------------------------------------------------------------- pairwise tests
     def pairwise(self) -> pd.DataFrame:
+        """All 6 loss pairs, overall and per symmetry class; Holm correction within each (domain, grouping)
+        family. `seeds_A_better` counts seeds where A beats B, used for the 3/3-seed robustness criterion."""
         rows = []
         groupings = [(None, [None]), ("sym_class", SYM_ORDER)]
         for dom, data in self.data.items():

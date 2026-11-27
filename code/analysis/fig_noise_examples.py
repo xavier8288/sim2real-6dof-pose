@@ -1,4 +1,4 @@
-"""Figure: synthetic depth crops under each injected artifact mode, next to real Primesense crops.
+"""Figure: synthetic depth crops under each injected artifact mode, next to real Primesense crops (paper Fig. 2).
 
 Rows = examples; columns = RGB | PBR clean depth | +lowres | +gaussian | +holes | +flying | combined | real depth (same object).
 Output: results/figures/fig_noise_examples.png
@@ -18,6 +18,7 @@ from posebench.viz import apply_style  # noqa: E402
 
 
 def load(cache: Path):
+    """(rgb, depth, mask, obj_id, visib_fract) arrays of a crop cache (images memory-mapped)."""
     meta = np.load(cache / "meta.npz")
     return (np.load(cache / "rgb.npy", mmap_mode="r"), np.load(cache / "depth.npy", mmap_mode="r"),
             np.load(cache / "mask.npy", mmap_mode="r"), meta["obj_id"], meta["visib_fract"])
@@ -30,15 +31,17 @@ def main(n_rows: int = 4, seed: int = 3) -> None:
     real = load(FINAL_DIR / "data" / "cache" / "test_primesense")
     modes = {"+ low-res": ["lowres"], "+ Gaussian": ["gaussian"], "+ holes": ["holes"], "+ flying pixels": ["flying"],
              "combined": ["lowres", "gaussian", "holes", "flying"]}
+    # p_apply = 1 so that every panel shows its artefact (training applies each mode with probability 0.8)
     injectors = {k: DepthNoiseInjector(DepthNoiseConfig.from_dict({"modes": v, "p_apply": 1.0}, FINAL_DIR))
                  for k, v in modes.items()}
-    cand = np.flatnonzero(pbr[4] > 0.6)
+    cand = np.flatnonzero(pbr[4] > 0.6)  # mostly visible synthetic crops, so the object shape is recognisable
     picks = rng.choice(cand, n_rows, replace=False)
     cols = ["RGB (synthetic)", "Synthetic depth"] + list(modes) + ["Real depth, same object"]
     fig, axes = plt.subplots(n_rows, len(cols), figsize=(1.9 * len(cols), 1.95 * n_rows), layout="constrained")
     for r, j in enumerate(picks):
-        d = pbr[1][j].astype(np.float32) * 0.1
+        d = pbr[1][j].astype(np.float32) * 0.1  # cache stores depth in 0.1 mm units
         m = pbr[2][j].astype(bool)
+        # colour range per row from the object's own depth, so background does not wash out the object
         lo, hi = np.percentile(d[m], 1) - 40, np.percentile(d[m], 99) + 60
         real_idx = rng.choice(np.flatnonzero((real[3] == pbr[3][j]) & (real[4] > 0.6)))
         dr = real[1][real_idx].astype(np.float32) * 0.1

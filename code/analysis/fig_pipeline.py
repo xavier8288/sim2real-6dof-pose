@@ -18,6 +18,7 @@ from posebench.config import FINAL_DIR  # noqa: E402
 from posebench.viz import INK, INK_2, SERIES, SURFACE, apply_style  # noqa: E402
 
 BOX_FILL = "#f1f0ec"
+# one colour per experimental lever, using the PAPER numbering (RQ2 = depth noise, RQ3 = few-shot)
 LEVER = {"RQ1": SERIES[0], "RQ2": SERIES[1], "RQ3": SERIES[2], "ICP": SERIES[6]}
 
 
@@ -33,6 +34,7 @@ class PipelineFigure:
 
     # ----- primitives -------------------------------------------------------------------------
     def box(self, x, y, w, h, title, body="", edge=INK_2, dashed=False):
+        """Rounded box at (x, y) of size (w, h) with a bold title and optional smaller body text."""
         self.ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12",
                                          fc=BOX_FILL, ec=edge, lw=1.0, ls="--" if dashed else "-"))
         cx, cy = x + w / 2, y + h / 2
@@ -49,11 +51,13 @@ class PipelineFigure:
                      linespacing=1.3)
 
     def arrow(self, p, q, color=INK_2, dashed=False, rad=0.0):
+        """Arrow from point p to point q; rad > 0 bends it."""
         self.ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=11, color=color, lw=1.1,
                                           ls="--" if dashed else "-",
                                           connectionstyle=f"arc3,rad={rad}", shrinkA=2, shrinkB=2))
 
     def segs(self, pts, color, dashed=True):
+        """Polyline through pts (used for the scene-points rail to ICP)."""
         xs, ys = zip(*pts)
         self.ax.plot(xs, ys, color=color, lw=1.0, ls="--" if dashed else "-")
 

@@ -1,5 +1,7 @@
 """Additional study: does iterative point-cloud matching (trimmed point-to-point ICP) improve predicted poses?
 
+Paper: Section 4.6 and Fig. 8 (fig_icp_ar_vs_k.png); the translation-only follow-up is run with --tonly.
+
 Agreed design (2026-11-15; notes/06_icp_refinement_plan.md): point-to-point ICP on the 128x128 crop depth, iterations
 k in {0, 1, 2, 3, 5, 10, 20}; variants "crop" (test-time feasible: depth window + trimming) and "oracle" (scene
 points restricted to the GT visible mask; upper bound). Initial poses from:
@@ -55,6 +57,7 @@ GROUP_LABELS = {"clean": "Clean (ours)", "combined": "Combined noise (ours)", "c
 GROUP_COLORS = dict(zip(GROUPS, SERIES[:5]))
 DOMAINS = {"real": "data/cache/test_primesense", "sim": "data/cache/val_pbr"}
 CFG = ICPConfig()
+# initial rotation-error bins (deg) for the "where does ICP help?" breakdown
 RE_BINS = [0, 5, 15, 30, 90, 181]
 
 
@@ -81,6 +84,7 @@ class Prep:
         self.refiner_t = BatchedICPRefiner(replace(CFG, translation_only=True), self.dev)
 
     def poses(self, run: str, dom: str) -> dict:
+        """Initial camera-frame poses: from GDRNPP's saved poses.npz, or by re-running our network."""
         if is_gdrnpp(run):
             z = np.load(RUNS / run / "poses.npz")
             return {"index": z["index"], "R": z["R"], "t": z["t"]}
@@ -112,6 +116,7 @@ class Prep:
                for v in CFG.variants for k in CFG.report_iters}
         secs = {v: 0.0 for v in CFG.variants}
         dev, B = self.dev, 16
+        # process instances in batches of 16: build scene clouds (both variants) and model clouds, pad, refine
         for b0 in range(0, len(idx), B):
             ii = np.arange(b0, min(b0 + B, len(idx)))
             scenes = {v: [] for v in CFG.variants}
@@ -124,6 +129,7 @@ class Prep:
                 scene_all, pix = backproject(d, meta["box"][i], meta["K"][i], CFG.out_size)
                 rng = np.random.default_rng(int(i))  # per-instance subsampling, identical across variants' logic
                 for v in CFG.variants:
+                    # "crop": all valid crop depth (test-time feasible); "oracle": only pixels in the GT visible mask
                     sc = scene_all if v == "crop" else scene_all[np.asarray(mask[i]).reshape(-1)[pix] > 0]
                     if len(sc) > CFG.max_scene:
                         sc = sc[rng.choice(len(sc), CFG.max_scene, replace=False)]
@@ -131,6 +137,7 @@ class Prep:
             T = lambda x: torch.as_tensor(np.stack(x), dtype=torch.float32, device=dev)  # noqa: E731
 
             def padded(arrs):
+                """Stack variable-size point sets into (b, n_max, 3) plus a validity mask."""
                 n = max(1, max(len(a) for a in arrs))
                 X = np.zeros((len(arrs), n, 3))
                 V = np.zeros((len(arrs), n), bool)
@@ -152,6 +159,7 @@ class Prep:
                         res[(v, k)][key].extend(list(r[key]))
             if (b0 // B + 1) % 40 == 0:
                 print(f"  {run} {dom}: {ii[-1] + 1}/{len(idx)}", flush=True)
+        # score every reported iteration with the same BOP metric code as all other results
         frames = []
         g = lambda k: torch.as_tensor(meta[k]).float().to(self.dev)  # noqa: E731
         oi = torch.as_tensor([self.full.index[int(o)] for o in meta["obj_id"]], device=self.dev)
@@ -170,6 +178,8 @@ class Prep:
 
 
 class ICPAnalysis:
+    """Statistics over the raw ICP results: AR vs k, tests vs k = 0, gap, gains by initial error, failure detection."""
+
     def __init__(self, n_boot: int = 2000):
         self.n_boot = n_boot
         self.meta = {d: np.load(FINAL_DIR / c / "meta.npz") for d, c in DOMAINS.items()}
@@ -194,11 +204,13 @@ class ICPAnalysis:
                 self.data[(g, dom)] = pd.concat(parts, ignore_index=True)
 
     def mat(self, g: str, dom: str, v: str, k: int, col: str = "s") -> np.ndarray:
+        """(n_runs, n_instances) matrix of one column for group g, variant v, iteration k."""
         df = self.data[(g, dom)]
         d = df[(df.variant == v) & (df.k == k)]
         return np.stack([d[d.run == r].sort_values("index")[col].to_numpy(np.float64) for r in GROUPS[g]])
 
     def summary(self) -> pd.DataFrame:
+        """AR (seed mean, bootstrap CI) and median errors per group, domain, variant and iteration k."""
         rows = []
         for (g, dom), df in self.data.items():
             boot = ClusterBootstrap(self.clusters[dom], self.n_boot, seed=0)
@@ -215,6 +227,7 @@ class ICPAnalysis:
         return pd.DataFrame(rows)
 
     def tests(self) -> pd.DataFrame:
+        """Every k > 0 vs k = 0 (paired); Holm within each (group, domain, variant) family."""
         rows = []
         for (g, dom) in self.data:
             boot = ClusterBootstrap(self.clusters[dom], self.n_boot, seed=2)
@@ -251,6 +264,7 @@ class ICPAnalysis:
         return pd.DataFrame(rows)
 
     def by_initial_error(self) -> pd.DataFrame:
+        """AR change from k = 0 to k = 20, grouped by the network's initial rotation error (ICP basin of convergence)."""
         rows, kmax = [], max(CFG.report_iters)
         for (g, dom), df in self.data.items():
             for v in CFG.variants:
@@ -299,6 +313,7 @@ class ICPAnalysis:
                     d = df[(df.run == r) & (df.variant == "crop") & (df.k == k)].sort_values("index")
                     assert np.array_equal(conf["index"].to_numpy(), d["index"].to_numpy())
                     c, f = conf.confidence.to_numpy(), d.fitness.to_numpy()
+                    # rank-average: combines two scores on different scales without fitting any weights
                     combo = (rankdata(c) + rankdata(f)) / (2 * len(c))
                     per_seed.append((correct_label(d.mssd.to_numpy(), d.diameter.to_numpy(), 0.2), c, f, combo))
                 idx = df[(df.run == GROUPS[g][0]) & (df.variant == "crop") & (df.k == k)].sort_values("index")["index"]
@@ -317,6 +332,7 @@ class ICPAnalysis:
                 reps = np.stack([deltas(ii) for ii in boot.index_replicates()])
                 for j, name in enumerate(["icp_fitness", "rank_avg_conf_fitness"]):
                     rr = reps[:, j]
+                    # + 1/n_boot keeps the p-value away from 0 (the bootstrap cannot resolve smaller values)
                     p = min(1.0, 2 * min((rr <= 0).mean(), (rr >= 0).mean()) + 1 / n_boot)
                     seeds_better = sum(int(auroc((f if j == 0 else combo), y) > auroc(c, y)) for y, c, f, combo in per_seed)
                     rows.append({"group": g, "k": k, "score": name,
@@ -418,6 +434,7 @@ def tonly_analysis(an: "ICPAnalysis") -> pd.DataFrame:
 
 
 def main() -> None:
+    """--prep: GPU inference + ICP into results/icp/raw; then the statistics. --tonly: translation-only follow-up."""
     p = argparse.ArgumentParser()
     p.add_argument("--prep", action="store_true", help="run network inference + ICP (GPU) for missing raw files")
     p.add_argument("--only", nargs="*", default=None, help="restrict prep to these groups")

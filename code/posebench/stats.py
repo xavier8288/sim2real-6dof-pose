@@ -37,6 +37,7 @@ class ClusterBootstrap:
         self.counts = np.stack([np.bincount(d, minlength=self.n_clusters) for d in draws]).astype(np.float64)
 
     def replicates(self, x: np.ndarray) -> np.ndarray:
+        """(n_boot,) bootstrap means of x. Computed from per-cluster sums: mean_b = sum_c n_bc S_c / sum_c n_bc N_c."""
         x = np.asarray(x, dtype=np.float64)
         csum = np.bincount(self.clusters, weights=x, minlength=self.n_clusters)
         csize = np.bincount(self.clusters, minlength=self.n_clusters).astype(np.float64)
@@ -52,6 +53,7 @@ class ClusterBootstrap:
             yield np.concatenate([np.tile(order[bounds[c]:bounds[c + 1]], int(row[c])) for c in picked])
 
     def ci(self, x: np.ndarray, level: float = 0.95) -> tuple[float, float]:
+        """Percentile bootstrap confidence interval of the mean of x."""
         r = self.replicates(x)
         a = (1 - level) / 2
         return float(np.quantile(r, a)), float(np.quantile(r, 1 - a))
@@ -59,6 +61,8 @@ class ClusterBootstrap:
 
 @dataclass
 class PairedResult:
+    """Result of one paired comparison a - b (differences are per instance; the test is per image)."""
+
     mean_diff: float
     ci_low: float
     ci_high: float
@@ -69,6 +73,8 @@ class PairedResult:
 
 def rank_biserial(d: np.ndarray) -> float:
     """Matched-pairs rank-biserial correlation of paired differences d (zeros dropped)."""
+    # r = (sum of ranks of positive differences - sum of ranks of negative ones) / total rank sum;
+    # +1 = a better on every image, -1 = b better on every image, 0 = no tendency
     d = d[d != 0]
     if d.size == 0:
         return 0.0
@@ -81,6 +87,7 @@ def paired_compare(a: np.ndarray, b: np.ndarray, clusters: np.ndarray, boot: Clu
     d = np.asarray(a, np.float64) - np.asarray(b, np.float64)
     lo, hi = boot.ci(d)
     n_c = int(clusters.max()) + 1
+    # average the differences within each image, so the test sees one (independent) value per image
     dc = np.bincount(clusters, weights=d, minlength=n_c) / np.bincount(clusters, minlength=n_c)
     p = float(stats.wilcoxon(dc, zero_method="wilcox").pvalue) if np.any(dc != 0) else 1.0
     return PairedResult(float(d.mean()), lo, hi, p, rank_biserial(dc), n_c)
@@ -89,6 +96,8 @@ def paired_compare(a: np.ndarray, b: np.ndarray, clusters: np.ndarray, boot: Clu
 def holm(p: np.ndarray) -> np.ndarray:
     """Holm step-down adjusted p-values (monotone, capped at 1)."""
     p = np.asarray(p, dtype=np.float64)
+    # sorted p-values p_(1) <= ... <= p_(m) are multiplied by m, m-1, ..., 1; the running max keeps the
+    # adjusted values monotone. Controls the family-wise error rate without independence assumptions.
     order = np.argsort(p)
     m = p.size
     adj = np.empty(m)
