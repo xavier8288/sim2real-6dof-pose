@@ -19,35 +19,22 @@ All experiments use T-LESS (Hodaň et al., 2017), obtained in BOP format (Hodaň
 
 ### 3.2 Deviation from the Proposal
 
-The proposal planned to use MVTec ITODD (Drost et al., 2017). We replaced it with T-LESS for three reasons:
-1. ITODD's ground truth for the test images is not public (BOP benchmark, n.d.), so a per-instance statistical analysis would be impossible.
-2. ITODD images are grayscale, which would remove the RGB stream from our model.
-3. T-LESS provides all three ingredients the research questions require: official PBR renders, a real structured-light sensor with genuine artefacts, and a separate real pool for few-shot labels.
-
-Both datasets target texture-less industrial parts, so the motivation of the study is unchanged.
+The proposal planned to use MVTec ITODD (Drost et al., 2017). We replaced it with T-LESS because ITODD's test ground truth is not public (BOP benchmark, n.d.), which rules out per-instance statistics, and its images are grayscale, which would remove the RGB stream. T-LESS provides official PBR renders, a real structured-light sensor and a separate real pool for few-shot labels, while keeping the focus on texture-less industrial parts.
 
 ### 3.3 Object Subset
 
-Compute limits the full ablation grid to six objects. We chose two objects from each symmetry class:
-- continuous rotational symmetry: objects 1 and 4;
-- discrete two-fold symmetry: objects 5 and 20;
-- no symmetry: objects 18 and 21.
-
-T-LESS has only three asymmetric objects; object 22 was excluded because it is nearly identical to object 21. Object 5 replaced the four-fold-symmetric object 27 considered earlier, because object 27 has only 96 test targets. This narrows the discrete-class confidence intervals at the cost of not covering four-fold symmetry.
+Compute limits the ablation grid to six objects, two per symmetry class: continuous (objects 1 and 4), discrete two-fold (5 and 20) and none (18 and 21). Object 22 was excluded as nearly identical to object 21. Object 5 replaced the four-fold-symmetric object 27, which has only 96 test targets; this narrows the discrete-class intervals but leaves four-fold symmetry uncovered.
 
 The test set is imbalanced: the two continuous-symmetry objects account for 1,437 of the 2,209 test instances (65%). We therefore report AR per symmetry class as the primary result and pooled AR as secondary.
 
 ### 3.4 Exploratory Findings That Shaped the Design
 
-An exploratory analysis of the three splits, made before any model was trained, showed three differences between them.
+An exploratory analysis made before any training showed three differences between the splits.
 
 1. **Synthetic depth is clean; real depth is not.** Inside the visible object mask, rendered depth has no missing pixels. Real test depth has a mean hole ratio of 8.1%, with a median of 1.0%, so the distribution is heavy-tailed. Real outliers concentrate at object boundaries: 7.8% of boundary pixels on real test frames and 11.3% on real training frames, against 1.2% for PBR. This motivated the injector of Section 2.3: it samples spatially coherent holes rather than independent pixel dropout, and places flying pixels at boundaries (Fig. 2).
-2. **Occlusion differs between domains.** The mean visible fraction is 0.50 for PBR (49% of instances are less than half visible), 0.80 for the real test set (15%) and 0.97 for real training frames (none). Occlusion is therefore not the axis on which real data is harder. RQ1 tests this directly.
-3. **The few-shot pool does not contain clutter.** Real training frames show single, unoccluded objects. Fine-tuning on them can transfer sensor and appearance realism, but not the clutter of the test scenes. This bounds what RQ3 can recover and is the deployment-condition shift of Section 1.2.
+2. **Occlusion differs between domains.** The mean visible fraction is 0.50 for PBR (49% of instances are less than half visible), 0.80 for the real test set (15%) and 0.97 for real training frames (none). Occlusion is therefore not what makes real data harder, which RQ1 tests directly.
+3. **The few-shot pool does not contain clutter.** Real training frames show single, unoccluded objects, so fine-tuning on them can transfer sensor realism but not test-scene clutter. This bounds what RQ3 can recover.
 
 ### 3.5 Pre-processing
 
-- Each instance is cropped to a square around its visible bounding box enlarged 1.5× and resized to 128 × 128 px.
-- Depth is resampled with nearest-neighbour interpolation, so that no depth values are invented between surfaces.
-- Instances with less than 10% visibility are excluded from all splits.
-- Ground-truth overlays and a symmetry check verified the data before use. Applying each annotated symmetry to its model leaves a nearest-vertex residual of at most 6 mm, against 14–27 mm for non-symmetric rotations.
+Each instance is cropped to a square around its visible bounding box enlarged 1.5× and resized to 128 × 128 px; depth uses nearest-neighbour resampling so that no values are invented between surfaces. Instances below 10% visibility are excluded. Ground-truth overlays and a symmetry check verified the data (Appendix B.1).

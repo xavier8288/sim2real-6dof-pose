@@ -4,17 +4,17 @@
 
 ### 1.1 Motivation
 
-Robotic bin picking, assembly and inspection all require the six-degree-of-freedom (6DoF) pose of a known rigid part: its 3D rotation and translation relative to the camera (Gorschlüter et al., 2022; Bogue, 2023). Industrial parts are typically texture-less, often symmetric and frequently occluded by one another, which makes the problem hard for both classical and learned methods (Hodaň et al., 2017; Hinterstoisser et al., 2013). Learned estimators need thousands of images annotated with exact 6D poses. Producing such labels on real images requires markers, controlled capture procedures or semi-automatic alignment of CAD models, and is time-consuming and difficult to scale (Kleeberger et al., 2019). Physically based rendering (PBR) offers an alternative: unlimited, perfectly labelled synthetic images generated from the same CAD models (Denninger et al., 2019; Hodaň et al., 2019). Since 2020 the BOP benchmark has provided official PBR training sets for this purpose (Hodaň et al., 2020).
+Robotic bin picking, assembly and inspection all require the six-degree-of-freedom (6DoF) pose of a known rigid part: its 3D rotation and translation relative to the camera (Gorschlüter et al., 2022; Bogue, 2023). Industrial parts are typically texture-less, often symmetric and mutually occluding, which makes the problem hard for classical and learned methods alike (Hodaň et al., 2017; Hinterstoisser et al., 2013). Learned estimators need thousands of images annotated with exact 6D poses. Producing such labels on real images requires markers, controlled capture or semi-automatic CAD alignment, and scales poorly (Kleeberger et al., 2019). Physically based rendering (PBR) offers an alternative: unlimited, perfectly labelled synthetic images generated from the same CAD models (Denninger et al., 2019; Hodaň et al., 2019). Since 2020 the BOP benchmark has provided official PBR training sets for this purpose (Hodaň et al., 2020).
 
-The difficulty is that a model trained in simulation is deployed on a real sensor. On the T-LESS benchmark of industrial parts used in this study (Hodaň et al., 2017), our RGB-D baseline loses almost half of its accuracy when moved from held-out synthetic images to real ones: average recall (AR) falls from 0.69 to 0.39. A practitioner facing this gap has several levers. One can change the training objective, make the simulator more realistic, label a few real images for fine-tuning, or refine the network's output geometrically at test time. Each lever has its own literature, but they are rarely compared under one protocol. As a result, it is unclear which part of the gap each one actually addresses. This paper asks where the sim-to-real gap lives, and which lever acts on which part of it.
+A model trained in simulation, however, is deployed on a real sensor. On the T-LESS benchmark used here (Hodaň et al., 2017), our RGB-D baseline loses almost half of its accuracy from held-out synthetic to real images: average recall (AR) falls from 0.69 to 0.39. A practitioner can change the training objective, make the simulator more realistic, label a few real images, or refine the output geometrically. These levers are rarely compared under one protocol, so it is unclear which part of the gap each addresses. This paper asks where the sim-to-real gap lives, and which lever acts on which part of it.
 
 ### 1.2 Problem Formulation
 
 Let x denote an RGB-D crop around an object and y = (R, t) its pose, with R ∈ SO(3) and t ∈ ℝ³. A pose estimator approximates the conditional distribution p(y | x) from samples of a training distribution p_sim(x, y) and is evaluated on p_real(x, y). The gap can be decomposed using the factorisation p(x, y) = p(y | x) p(x).
 
-- **Covariate shift: p_sim(x) ≠ p_real(x).** The sensor produces images that the simulator does not. Rendered depth is noise-free, while structured-light depth contains holes, flying pixels at object boundaries and a coarse effective resolution (Khoshelham & Elberink, 2012; Nguyen et al., 2012). If p(y | x) were shared, the gap would be a pure input-distribution problem, addressable by making p_sim(x) closer to p_real(x).
-- **Conditional ambiguity.** For an object with a symmetry group S, every pose in {R·S_i} produces the same image, so p(R | x) is multimodal. A loss that penalises distance to one arbitrary representative drives the regressor toward the mean of the modes, which may not be a valid pose at all. This difficulty exists in both domains and is unrelated to the sensor.
-- **Shift in deployment conditions.** The two domains also differ in clutter and occlusion: real test scenes are more cluttered than the isolated real training views. This changes the base rate of correct predictions. A confidence score calibrated so that P(correct | c) holds in simulation will not hold at deployment, even if its ranking of predictions survives (Ovadia et al., 2019).
+- **Covariate shift: p_sim(x) ≠ p_real(x).** The sensor produces images that the simulator does not. Rendered depth is noise-free, while structured-light depth contains holes, flying pixels at object boundaries and a coarse effective resolution (Khoshelham & Elberink, 2012; Nguyen et al., 2012). If p(y | x) were shared, moving p_sim(x) towards p_real(x) would close the gap.
+- **Conditional ambiguity.** For an object with a symmetry group S, every pose in {R·S_i} produces the same image, so p(R | x) is multimodal. A loss that penalises distance to one arbitrary representative drives the regressor towards the mean of the modes, which may not be a valid pose. This difficulty is present in both domains.
+- **Shift in deployment conditions.** Real test scenes are more cluttered than the isolated real training views, which changes the base rate of correct predictions. A confidence score calibrated so that P(correct | c) holds in simulation will not hold at deployment, even if its ranking of predictions survives (Ovadia et al., 2019).
 
 These three mechanisms lead to different predictions. A better loss should raise accuracy in both domains equally. Sensor modelling should shrink the gap. Real labels should help to the extent that they cover what the simulator misses.
 
@@ -48,23 +48,15 @@ When a few real labels are available, fine-tuning faces catastrophic forgetting 
 
 ### 1.4 Research Questions and Contributions
 
-Using a lightweight two-stream RGB-D network, so that a full ablation grid with three seeds is affordable, we ask three questions:
+Using a lightweight two-stream RGB-D network, so that a full ablation grid with three seeds is affordable, we ask:
 
-- **RQ1 (task difficulty).** How does the rotation-loss formulation, from quaternion regression to symmetry-aware point matching, affect accuracy across symmetry classes? Does it change the sim-to-real gap?
-- **RQ2 (sensor shift).** Does injecting the depth artefacts of a structured-light sensor into synthetic training data reduce the gap? Which artefact matters? Does the learned confidence remain a reliable failure detector after the shift?
-- **RQ3 (residual shift).** How much do K ≤ 50 labelled real frames per object add through fine-tuning, under which regularisation regime? Are those labels better spent on recalibrating the confidence?
+- **RQ1 (task difficulty).** How does the rotation loss, from quaternion regression to symmetry-aware point matching, affect accuracy across symmetry classes and the sim-to-real gap?
+- **RQ2 (sensor shift).** Does injecting structured-light depth artefacts into synthetic training data reduce the gap, which artefact matters, and does learned confidence still detect failures?
+- **RQ3 (residual shift).** How much do K ≤ 50 labelled real frames per object add through regularised fine-tuning, and are they better spent on recalibrating confidence?
 
-The research questions are ordered as the paper's argument (loss → sensor → labels). RQ2 and RQ3 are swapped relative to the project proposal.
+RQ2 and RQ3 are swapped relative to the project proposal to follow the paper's argument (loss → sensor → labels). Our contributions are:
 
-Our contributions are:
-
-1. **A controlled decomposition of the gap.**
-   - The loss changes accuracy in both domains roughly equally: symmetry-aware point matching gains +0.22 real AR over quaternion regression, yet the absolute gap of the three geometric losses stays at about 0.30 AR.
-   - Simulating the sensor's degradation, mainly its spatial resolution, removes about 70% of the gap (0.30 → 0.08).
-2. **An exchange rate between simulation and labels.** A model trained with simulated sensor noise and no real labels outperforms a clean-trained model fine-tuned on 50 labelled real frames per object. For a clean-trained model, five labelled frames per object reduce calibration error more when used to recalibrate the confidence than any amount of fine-tuning up to 50 frames.
-3. **Mechanistic evidence.** Feature-space domain divergence concentrates in the depth stream and tracks the accuracy gap. Yet a model whose gap is nearly closed remains linearly separable by domain, so invariance is not necessary for robustness.
-4. **A deployment-oriented analysis.**
-   - Iterative ICP improves accuracy but *widens* the gap, because it relies on the most-shifted signal.
-   - ICP harms an already-accurate RGB baseline (GDRNPP) unless it is restricted to translation on segmented depth.
-   - Combining ICP fitness with learned confidence robustly improves failure detection.
-   - The network runs in 2.7 ms per instance with ONNX Runtime.
+1. **A controlled decomposition of the gap.** Symmetry-aware point matching gains +0.22 real AR over quaternion regression but leaves the gap at about 0.30 AR; simulating the sensor's degradation, mainly its resolution, removes about 70% of it (0.30 → 0.08).
+2. **An exchange rate between simulation and labels.** Simulated sensor noise without real labels beats clean training plus 50 labelled real frames per object; for the clean model, five frames per object spent on recalibration reduce calibration error more than fine-tuning on up to 50.
+3. **Mechanistic evidence.** Domain divergence concentrates in the depth stream and tracks the gap, yet a nearly gap-free model remains linearly separable by domain.
+4. **A deployment analysis.** ICP improves accuracy but widens the gap and harms an accurate RGB baseline (GDRNPP) unless restricted to translation; its fitness improves failure detection; the network runs in 2.7 ms per instance with ONNX Runtime.

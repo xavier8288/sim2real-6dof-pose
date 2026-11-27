@@ -24,7 +24,7 @@ We use a deliberately lightweight estimator, so that every configuration can be 
 
 ![Fig. 1](../../results/figures/fig_pipeline.png)
 
-*Fig. 1. Pipeline of the two-stream RGB-D estimator. Coloured tags mark where each research question intervenes: the rotation loss (RQ1), depth-artefact injection into synthetic training depth (RQ2), and fine-tuning or recalibration with K real frames (RQ3). ICP refinement and the failure score are optional test-time stages.*
+*Fig. 1. Two-stream RGB-D estimator. Tags mark where RQ1 (loss), RQ2 (depth artefacts) and RQ3 (K real frames) intervene; ICP and the failure score are optional test-time stages.*
 
 ### 2.2 Rotation Losses (RQ1)
 
@@ -59,36 +59,17 @@ Every parameter was calibrated on real *training* frames, never on the test spli
 
 ![Fig. 2](../../results/figures/fig_noise_examples.png)
 
-*Fig. 2. Synthetic depth crops under each injected artefact (columns 3–7) next to a real Primesense crop of the same object (last column). Missing depth is shown in red.*
+*Fig. 2. Synthetic depth under each injected artefact next to a real Primesense crop (last column); missing depth in red.*
 
 ### 2.4 Few-Shot Real-Data Adaptation (RQ3)
 
-**Data and sources.**
-- The real pool is T-LESS `train_primesense`: isolated objects on a turntable, sharing the test sensor but not its clutter (Section 3).
-- For each seed and each K ∈ {5, 10, 20, 50} frames per object, K frames are sampled deterministically. The sets are nested, so curves over K are paired.
-- Fine-tuning starts from either the clean-trained or the combined-noise model of the same seed.
+The real pool is T-LESS `train_primesense`: isolated objects on a turntable, sharing the test sensor but not its clutter (Section 3). For each seed and K ∈ {5, 10, 20, 50} frames per object, nested frame sets are sampled deterministically, so curves over K are paired. Fine-tuning starts from the clean-trained or the combined-noise model of the same seed and runs for 1,500 iterations with *mixed-batch replay*: half of each batch is real K-shot frames and half synthetic data, noised as for the source model. A pilot without replay over-fitted the K frames and lost synthetic accuracy. The iteration budget was chosen on 886 held-out real training frames, never on the test set (Appendix B.2).
 
-**Mixed-batch replay.** Fine-tuning runs for 1,500 iterations (Appendix B.2). Each batch contains 50% real K-shot frames and 50% synthetic replay, with the source model's noise applied to the synthetic half only.
-- A pilot without replay over-fitted the K frames and lost synthetic accuracy, so pure real fine-tuning was rejected.
-- The iteration budget was chosen on 886 held-out real *training* frames, excluding frames within 15° (symmetry-aware) of any K-shot frame. It was never chosen on the test set.
-
-**Regimes.** Four regularisation regimes are compared:
-- *full* fine-tuning;
-- *partial* (conv1 to layer2 of both backbones frozen);
-- *frozen* (both backbones frozen, BatchNorm statistics kept at source values);
-- *L2-SP*, a penalty $10^{-3}\lVert w - w_0\rVert^2$ toward the source weights (Li et al., 2018).
-
-**Recalibration-only baseline.** The source model is not fine-tuned. Its confidence is recalibrated by isotonic regression on its own predictions for the same K labelled frames.
+We compare four regimes: *full* fine-tuning; *partial*, with conv1 to layer2 of both backbones frozen; *frozen*, with both backbones and their BatchNorm statistics fixed; and *L2-SP*, a penalty $10^{-3}\lVert w - w_0Vert^2$ towards the source weights (Li et al., 2018). A *recalibration-only* baseline leaves the source model unchanged and refits its confidence map by isotonic regression on the same K labelled frames.
 
 ### 2.5 Confidence Evaluation
 
-A prediction is *correct* if its symmetry-aware maximum surface distance (MSSD) is below 0.2d; 0.1d is used as a sensitivity check.
-
-- **Ranking quality:** AUROC, AUPRC and selective precision as a function of coverage.
-- **Calibration:**
-  - The confidence is mapped to a probability by isotonic regression (Zadrozny & Elkan, 2002), fitted on held-out *synthetic* data only.
-  - The same map is then applied unchanged to real data, mimicking a model calibrated before deployment.
-  - We report the expected calibration error (ECE; Guo et al., 2017) and the reliability curve.
+A prediction is *correct* if its symmetry-aware maximum surface distance (MSSD) is below 0.2d (0.1d as a sensitivity check). Ranking quality is measured by AUROC, AUPRC and selective precision over coverage. For calibration, confidence is mapped to a probability by isotonic regression (Zadrozny & Elkan, 2002) fitted on held-out *synthetic* data and applied unchanged to real data, mimicking a model calibrated before deployment; we report the expected calibration error (ECE; Guo et al., 2017) and reliability curves.
 
 ### 2.6 Iterative Geometric Refinement
 
@@ -102,24 +83,13 @@ Each iteration matches the crop's back-projected depth points to the model point
 
 ### 2.7 Domain-Shift Measurement
 
-For each trained model we extract the pooled RGB and depth features (512-d each, before fusion) on object-balanced samples of held-out synthetic and real test data. Two divergences are computed per stream:
-- The **proxy A-distance** (PAD), $2(1 - 2\epsilon)$, where $\epsilon$ is the balanced error of a logistic-regression domain classifier under image-grouped 5-fold cross-validation (Ben-David et al., 2010). PAD = 0 means the domains are indistinguishable; PAD = 2 means they are perfectly separable.
-- The **squared maximum mean discrepancy** (MMD²) with an RBF kernel and median-heuristic bandwidth (Gretton et al., 2012).
-
-t-SNE (van der Maaten & Hinton, 2008) is used for visualisation only.
+For each model we extract the pooled RGB and depth features (512-d each, before fusion) on object-balanced samples of held-out synthetic and real test data. Per stream we compute the **proxy A-distance**, PAD = $2(1 - 2\epsilon)$, where $\epsilon$ is the cross-validated balanced error of a logistic-regression domain classifier (Ben-David et al., 2010); PAD ranges from 0 (indistinguishable) to 2 (separable). We also compute the squared maximum mean discrepancy (MMD²; Gretton et al., 2012). t-SNE (van der Maaten & Hinton, 2008) is used for visualisation only.
 
 ### 2.8 Metrics and Statistical Protocol
 
-**Accuracy metrics.** Accuracy follows the BOP protocol (Hodaň et al., 2020). AR is the mean of AR_MSSD and AR_MSPD, each averaged over the BOP thresholds, with symmetries handled at 1° resolution. The third BOP error, VSD, is omitted because it requires a renderer. We also report median rotation and translation errors.
+Accuracy follows the BOP protocol (Hodaň et al., 2020): AR is the mean of AR_MSSD and AR_MSPD over the BOP thresholds. VSD is omitted because it requires a renderer. Median rotation and translation errors are also reported. The unit of analysis is the per-instance AR contribution, averaged over three seeds before models are compared. Because instances from one image are dependent, 95% confidence intervals use an image-level cluster bootstrap (Efron, 1979), and paired comparisons use the Wilcoxon signed-rank test on per-image differences (Wilcoxon, 1945) with rank-biserial effect size *r*. p-values are Holm-corrected within each family of comparisons (Holm, 1979). Confidence metrics use a paired image-level bootstrap (Appendix B.5).
 
-**Unit of analysis and inference.**
-- The unit of analysis is the per-instance AR contribution, whose mean equals the run's AR. Scores are averaged over the three seeds before models are compared.
-- Instances from the same image are not independent, so 95% confidence intervals use an image-level cluster bootstrap (Efron, 1979).
-- Paired comparisons use the Wilcoxon signed-rank test on per-image mean differences (Wilcoxon, 1945), with the matched-pairs rank-biserial correlation as effect size.
-- p-values are corrected within each family of comparisons by Holm's procedure (Holm, 1979).
-- Confidence metrics, which are not means of per-instance scores, use a paired image-level bootstrap. Replicate counts are listed in Appendix B.5.
-
-**Robustness criterion.** An effect is called **robust** only if it is significant after Holm correction *and* has the same sign in all three seeds. The bootstrap captures test-set sampling uncertainty given the trained models, while three seeds give only a coarse check of training variance; the seed criterion guards against over-reading the former.
+An effect is called **robust** only if it is significant after Holm correction *and* has the same sign in all three seeds. The bootstrap captures test-set sampling uncertainty; the seed criterion is a coarse guard against training variance.
 
 ### 2.9 Reference Model and Deployment Measurements
 

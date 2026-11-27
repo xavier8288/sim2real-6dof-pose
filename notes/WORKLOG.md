@@ -4,6 +4,20 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 11: Trimming pass (2026-11-26)
+
+**Status:** Main body (Sections 1–5) cut from about 6,260 to 5,290 words (counting headings and captions; excluding tables, equations and parenthetical citations). Without headings and captions it is about 4,870.
+
+### Done (author approved the 810-word plan plus the extra cuts)
+- §1.1–1.2 tightened; §1.4 RQs and contributions condensed to one item each, headline numbers kept; §1.3 untouched.
+- §2.4–2.5 and §2.7–2.8 turned into compact prose; Fig. 1–2 captions shortened.
+- §3.2 and §3.3 condensed; the symmetry check moved from §3.5 to Appendix B.1.
+- §4.4 and §4.6 drop numbers already in figures and tables; all figure captions shortened to one sentence; small cuts in §4.1–4.3, §4.5 and §4.7.
+- §5.1 and §5.3 condensed; §5.5 shortened to three sentences.
+- No reported number was changed.
+
+---
+
 ## Day 11: GDRNPP depth-use clarification (2026-11-26)
 
 **Status:** Wording only; no numbers changed.

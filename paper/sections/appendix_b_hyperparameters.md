@@ -18,6 +18,7 @@ All values below are taken from `code/configs/base.yaml` and the module defaults
 | Loss point set | 500 model points; continuous symmetries discretised into 36 steps |
 | Evaluation symmetry resolution | 360 steps (1°) for MSSD, MSPD and rotation error |
 | Run time | About 32 min per training run on a laptop RTX 3500 Ada (12 GB) |
+| Data checks | Ground-truth overlays on random frames; applying each annotated symmetry leaves a nearest-vertex residual of at most 6 mm, against 14–27 mm for non-symmetric rotations |
 
 ### B.2 Few-Shot Fine-Tuning
 
