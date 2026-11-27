@@ -4,6 +4,24 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 12: Code comments and upload folder (2026-11-27)
+
+**Status:** Done. All tests pass (32/32) in `code/` and in `code_upload/`.
+
+### Decisions (author, 2026-11-27)
+- Comment the originals in `code/`, then build the upload copy from them.
+- Exclude the three design-phase tools from the upload: `compute_cost_model.py`, `profile_throughput.py`, `timed_pipeline.py`.
+- Organise `code_upload/` by paper section, with file names in the paper's RQ numbering; `code_upload/` is git-ignored.
+
+### Done
+- Comments and docstrings added to 40 Python files and `base.yaml`. A parse-tree comparison with the previous commit confirms no code statement changed.
+- Every file that uses an RQ number now states the mapping (code "RQ2" = paper RQ3 few-shot; code "RQ3" = paper RQ2 depth noise).
+- `code/scripts/build_code_upload.py` rebuilds `code_upload/` (copies, renames, fixes `parents[k]` paths for the deeper folders, writes the README from `code/scripts/code_upload_README.md`).
+- Two path changes exist only in the upload copy: `posebench/config.py` reads `configs/` from its own folder, and `gdrn_infer.py` imports `posebench` from `code_upload/`.
+- Check: every upload script imports `posebench` from `code_upload/` and resolves data/results to `Final/`; re-running `six_vs_thirty.py` from the upload reproduced `results/six_vs_thirty/` exactly.
+
+---
+
 ## Day 11: Trimming pass (2026-11-26)
 
 **Status:** Main body (Sections 1–5) cut from about 6,260 to 5,290 words (counting headings and captions; excluding tables, equations and parenthetical citations). Without headings and captions it is about 4,870.
