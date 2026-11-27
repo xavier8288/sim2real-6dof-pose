@@ -35,13 +35,14 @@ Two results caution against single-number evaluation.
 - **Training variance is coarsely sampled.** Three seeds per configuration support the sign-consistency criterion but not a variance estimate.
 - **One injector parameter was set by eye.** The low-resolution factor range was chosen visually rather than fitted.
 - **The few-shot pool lacks clutter.** This bounds both fine-tuning and recalibration, so the exchange rate of Section 4.4 may differ with cluttered real frames.
-- **The reference model is not compute-matched.** GDRNPP is RGB-only, much larger and trained differently; it is a reference point, not a controlled comparison.
+- **The reference model is not compute-matched.** GDRNPP is RGB-only, much larger and trained differently; it is a reference point, not a controlled comparison. Its code includes a depth-input variant, but no T-LESS weights are released for it, and we did not train one.
 
 ### 5.4 Future Work
 
 - **Fitted sensor models.** Replacing the hand-set resolution range with a sensor model fitted to real depth would turn the strongest lever into a calibrated one.
 - **Prior-shift correction.** The residual overconfidence could be reduced by re-estimating the base rate on unlabelled deployment data (Saerens et al., 2002).
 - **A complete pipeline.** Evaluating with a detector in the loop would show how much of the gap survives end to end.
+- **A depth-input reference.** Training GDRNPP's depth-input variant with and without low-resolution injection would test whether a stronger architecture also inherits the depth-stream gap.
 - **Better refinement.** Point-to-plane (Chen & Medioni, 1992) or learned refinement may widen the basin of convergence.
 
 ### 5.5 Conclusion

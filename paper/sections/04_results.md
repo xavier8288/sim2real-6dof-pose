@@ -102,7 +102,7 @@ Feature-space divergence agrees with the accuracy results (Fig. 7).
 
 **ICP widens the gap.** Synthetic gains (+0.07 to +0.08) exceed real gains. For the fine-tuned model the gap grows from 0.023 to 0.067 [0.044, 0.091]. Restricting scene points to the ground-truth visible mask recovers a further +0.03 to +0.04 on real data, yet real gains still stay below synthetic ones. Clutter and sensor noise therefore both limit refinement.
 
-**ICP harms the accurate RGB reference.** GDRNPP loses 0.061 AR at k = 20, since 80% of its instances start below 5°. Keeping its rotation and refining only translation on segmented depth reverses this: it gains a robust +0.018 to +0.022, for a best real AR in the study of 0.811. On unsegmented crop depth there is still no net gain (−0.011).
+**ICP harms the accurate RGB reference.** GDRNPP loses 0.061 AR at k = 20, since 80% of its instances start below 5°. Keeping its rotation and refining only translation on segmented depth reverses this: it gains a robust +0.018 to +0.022, for a best real AR in the study of 0.811. This variant plays the same role as GDRNPP's own fast depth refinement, which shifts translation along the viewing ray by a median depth offset and leaves rotation unchanged (shanice-l, n.d.). On unsegmented crop depth there is still no net gain (−0.011).
 
 **Fitness improves failure detection.** A rank-average of network confidence and ICP fitness raises AUROC over confidence alone for every model: +0.035 to +0.071 at k = 0 and +0.039 to +0.087 at k = 20 (p_Holm = 0.02, the bootstrap's resolution limit; 3/3 seeds).
 

@@ -4,6 +4,23 @@ One entry per plan phase, newest first. Detailed notes for each phase are linked
 
 ---
 
+## Day 11: GDRNPP depth-use clarification (2026-11-26)
+
+**Status:** Wording only; no numbers changed.
+
+### Findings (read-only check of `code/gdrnpp/`)
+- Our GDRNPP reference is RGB-only: the released T-LESS weights (`tlessPbrSO`, `tlessSO`) have `INPUT.WITH_DEPTH=False` and `DEPTH_BACKBONE.ENABLED=False`.
+- GDRNPP has two optional depth routes:
+  - post-hoc fast depth refinement (`TEST.USE_DEPTH_REFINE`): translation only, a median depth offset along the viewing ray, analogous to our translation-only ICP;
+  - a depth-input variant (`GDRN_Dstream_double_mask.py`): no T-LESS config or weights are released, so it would need full training, which is not feasible before the deadline.
+
+### Done (author approved)
+- §2.9: released models are RGB-only; GDRNPP's own depth refinement is not used; depth enters only through our ICP study (§2.6).
+- §4.6: translation-only ICP is noted as analogous to GDRNPP's fast depth refinement (cited as shanice-l, n.d.).
+- §5.3: a depth-input GDRNPP was not trained (limitation). §5.4: training it with and without low-resolution injection added as future work.
+
+---
+
 ## Day 8–10: Phase D drafting, Sections 1–3, Fig. 1, Appendix B (2026-11-20)
 
 **Status:** Abstract, Sections 1–5 and Appendices A–B drafted. Trimming was deferred by the author (2026-11-20).

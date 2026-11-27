@@ -123,7 +123,7 @@ t-SNE (van der Maaten & Hinton, 2008) is used for visualisation only.
 
 ### 2.9 Reference Model and Deployment Measurements
 
-**GDRNPP reference.** As an external reference we evaluate the official pretrained single-object GDRNPP models (Liu et al., 2025; shanice-l, n.d.) on the same test instances, ground-truth regions of interest and metric code. Two training sets are used: PBR only, and PBR plus real `train_primesense`. GDRNPP is RGB-only and much larger than our model, so it is a reference point, not a controlled comparison.
+**GDRNPP reference.** As an external reference we evaluate the official pretrained single-object GDRNPP models (Liu et al., 2025; shanice-l, n.d.) on the same test instances, ground-truth regions of interest and metric code. Two training sets are used: PBR only, and PBR plus real `train_primesense`. The released T-LESS models take RGB input only. GDRNPP's optional depth-based translation refinement (shanice-l, n.d.) is not used, so depth enters its poses only through our ICP study (Section 2.6). Because it is RGB-only and much larger than our model, it is a reference point, not a controlled comparison.
 
 **Deployment measurements.**
 - Our network is exported to ONNX and executed with ONNX Runtime (ONNX Runtime developers, 2025).
