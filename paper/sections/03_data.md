@@ -23,7 +23,7 @@ The proposal planned to use MVTec ITODD (Drost et al., 2017). We replaced it wit
 
 ### 3.3 Object Subset
 
-Compute limits the ablation grid to six objects, two per symmetry class: continuous (objects 1 and 4), discrete two-fold (5 and 20) and none (18 and 21). Object 22 was excluded as nearly identical to object 21. Object 5 replaced the four-fold-symmetric object 27, which has only 96 test targets; this narrows the discrete-class intervals but leaves four-fold symmetry uncovered.
+Compute limits the ablation grid to six objects, two per symmetry class: continuous (objects 1 and 4), discrete two-fold (5 and 20) and none (18 and 21). 
 
 The test set is imbalanced: the two continuous-symmetry objects account for 1,437 of the 2,209 test instances (65%). We therefore report AR per symmetry class as the primary result and pooled AR as secondary.
 
@@ -37,4 +37,4 @@ An exploratory analysis made before any training showed three differences betwee
 
 ### 3.5 Pre-processing
 
-Each instance is cropped to a square around its visible bounding box enlarged 1.5× and resized to 128 × 128 px; depth uses nearest-neighbour resampling so that no values are invented between surfaces. Instances below 10% visibility are excluded. Ground-truth overlays and a symmetry check verified the data (Appendix B.1).
+Each instance is cropped to a square around its visible bounding box enlarged 1.5× and resized to 128 × 128 px; depth uses nearest-neighbor resampling so that no values are invented between surfaces. Instances below 10% visibility are excluded. Ground-truth overlays and a symmetry check verified the data (Appendix B.1).

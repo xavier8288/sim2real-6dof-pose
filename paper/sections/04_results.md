@@ -8,7 +8,7 @@ The baseline is the network trained with the symmetry-aware loss on clean synthe
 
 ### 4.2 RQ1: Rotation Loss
 
-*Table 3. AR by rotation loss. Gap = synthetic − real. Class columns are real AR.*
+*Table 3. AR by rotation loss. Gap = synthetic − real. Sym-Class columns are real AR.*
 
 | Loss | Real AR | Synthetic AR | Gap | Continuous | Discrete | None |
 |---|---|---|---|---|---|---|
@@ -29,9 +29,9 @@ The baseline is the network trained with the symmetry-aware loss on clean synthe
 
 *Fig. 3. AR by visible fraction for each rotation loss (left: real; right: synthetic).*
 
-### 4.3 RQ2: Sensor Artefacts
+### 4.3 RQ2: Sensor Artifacts
 
-*Table 4. Depth-artefact variants (PM-sym loss). Confidence metrics are on real data with "correct" defined as MSSD < 0.2d.*
+*Table 4. Depth-artifact variants (PM-sym loss). Confidence metrics are on real data with "correct" defined at MSSD < 0.2d.*
 
 | Variant | Real AR | Synthetic AR | Gap | AUROC | ECE |
 |---|---|---|---|---|---|
@@ -43,10 +43,10 @@ The baseline is the network trained with the symmetry-aware loss on clean synthe
 | Combined | **0.563** [0.546, 0.578] | 0.646 | **0.083** | 0.869 | **0.179** |
 
 **Accuracy.**
-- Every artefact improves real AR robustly over clean training (p_Holm < 10⁻⁴, 3/3 seeds).
+- Every artifact improves real AR robustly over clean training (p_Holm < 10⁻⁴, 3/3 seeds).
 - Resolution dominates: low resolution adds +0.172 [0.158, 0.184] (r = 0.77). Holes, flying pixels and Gaussian noise add only +0.034 to +0.059.
 - Combining all four modes adds nothing beyond low resolution alone (+0.0003, p_Holm = 0.46).
-- The gap falls from 0.300 to 0.083–0.089 (about 70%), at a small, robust synthetic cost of 0.040–0.045 AR.
+- The gap falls from 0.300 to 0.083–0.089 (about 70%), at a small, robust "cost" of 0.040–0.045 synthetic AR.
 
 **Confidence.**
 - *Ranking survives the shift.* Real AUROC is 0.82–0.88 in every variant. Keeping the most confident 25% of the combined model's poses raises precision from 0.53 to 0.91.
@@ -56,7 +56,7 @@ The baseline is the network trained with the symmetry-aware loss on clean synthe
 
 ![Fig. 4](../../results/figures/fig_rq3_reliability.png)
 
-*Fig. 4. Reliability of the synthetic-fitted confidence on synthetic (green) and real (blue) data per artefact variant.*
+*Fig. 4. Reliability of the synthetic-fitted confidence on synthetic (green) and real (blue) data per artifact variant.*
 
 ### 4.4 RQ3: A Few Real Labels
 

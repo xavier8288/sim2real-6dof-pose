@@ -9,13 +9,13 @@ All values below are taken from `code/configs/base.yaml` and the module defaults
 | Crop size | 128 × 128 px, square crop around the visible bounding box enlarged 1.5× |
 | Training box jitter (detector-noise simulation) | Centre shifted by U(−0.1, 0.1) × box size per axis; size scaled by U(0.85, 1.15) |
 | RGB augmentation | Colour jitter (brightness, contrast, saturation 0.4; hue 0.05; p = 0.8); Gaussian blur (5 px kernel, σ ∈ [0.1, 1.5]; p = 0.3); additive pixel noise with σ ~ U(0, 0.03) |
-| Depth normalisation | $\mathrm{clip}((d - d_{\mathrm{ref}})/100\,\mathrm{mm}, \pm 3)$; invalid pixels set to 0 and flagged in the validity channel |
-| Optimiser | AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-4}$ |
+| Depth normalization | $\mathrm{clip}((d - d_{\mathrm{ref}})/100\,\mathrm{mm}, \pm 3)$; invalid pixels set to 0 and flagged in the validity channel |
+| Optimizer | AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-4}$ |
 | Schedule | 20,000 iterations, 500 linear warm-up steps, cosine decay |
 | Batch size | 128 |
 | Precision | bf16 autocast |
 | Loss weights | rotation 1.0; translation $x, y$ 10.0; translation $z$ 1.0; confidence 0.1 |
-| Loss point set | 500 model points; continuous symmetries discretised into 36 steps |
+| Loss point set | 500 model points; continuous symmetries discretized into 36 steps |
 | Evaluation symmetry resolution | 360 steps (1°) for MSSD, MSPD and rotation error |
 | Run time | About 32 min per training run on a laptop RTX 3500 Ada (12 GB) |
 | Data checks | Ground-truth overlays on random frames; applying each annotated symmetry leaves a nearest-vertex residual of at most 6 mm, against 14–27 mm for non-symmetric rotations |
@@ -31,7 +31,7 @@ All values below are taken from `code/configs/base.yaml` and the module defaults
 | L2-SP weight | $10^{-3}$ |
 | Pilot hold-out | 886 real training frames, excluding frames within 15° (symmetry-aware) of any K-shot frame |
 
-### B.3 Depth-Artefact Calibration
+### B.3 Depth-Artifact Calibration
 
 | Mode | Parameter | Calibration source |
 |---|---|---|
